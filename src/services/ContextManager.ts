@@ -48,6 +48,7 @@ export class ContextManager {
       prompt: systemPrompt,
       context: editorContext,
       model: modelId,
+      providerId: providerId,
       noteContext: noteContext.length > 0 ? noteContext : undefined,
       folderContext: folderContext || undefined,
       images: selectedFiles.length > 0 ? selectedFiles : undefined,

@@ -1,4 +1,5 @@
 import type { Editor, EditorPosition, TFile, TFolder, Plugin, Modal } from 'obsidian';
+import type { ProviderManager } from '@/services/ProviderManager';
 
 // Core Types
 export interface FlowAIPluginSettings {
@@ -110,11 +111,12 @@ export interface AIRequest {
   prompt: string;
   context: string;
   model: string;
+  providerId: string;
   temperature?: number;
   maxTokens?: number;
-  images?: File[];
-  noteContext?: TFile[];
-  folderContext?: TFolder;
+  images?: File[] | undefined;
+  noteContext?: TFile[] | undefined;
+  folderContext?: TFolder | undefined;
   stream?: boolean;
 }
 
@@ -132,9 +134,10 @@ export interface ModelInfo {
 export interface DialogContext {
   trigger: '@' | '#';
   position: EditorPosition;
-  selectedText?: string;
+  selectedText?: string | undefined;
   mode: 'continue' | 'rewrite' | 'generate-image' | 'recognize-image';
   context: string;
+  providerManager?: ProviderManager | undefined;
 }
 
 export interface DialogOptions {

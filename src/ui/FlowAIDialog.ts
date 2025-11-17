@@ -1,4 +1,4 @@
-import { Modal, App, Notice, TFile, TFolder, MarkdownView } from 'obsidian';
+import { Modal, App, Notice, TFile, TFolder, MarkdownView, Editor, EditorPosition } from 'obsidian';
 import type { DialogContext, FlowAIPluginSettings } from '@/types';
 import { eventBus } from '@/core/EventBus';
 import { logger } from '@/utils/Logger';
@@ -7,7 +7,7 @@ import { ProviderManager } from '@/services/ProviderManager';
 import { ContextManager } from '@/services/ContextManager';
 import { createNotePickerModal } from './NotePickerModal';
 import { createFolderPickerModal } from './FolderPickerModal';
-import { ProviderFactory } from '@/providers';
+
 import type FlowAIPlugin from '@/main';
 
 export class FlowAIDialog extends Modal {
@@ -34,7 +34,7 @@ export class FlowAIDialog extends Modal {
     plugin: FlowAIPlugin,
     context: DialogContext,
     settings: FlowAIPluginSettings,
-    streamProcessor: StreamProcessor,
+    _streamProcessor: StreamProcessor,
     providerManager: ProviderManager,
     contextManager: ContextManager,
   ) {
@@ -42,71 +42,120 @@ export class FlowAIDialog extends Modal {
     this.plugin = plugin;
     this.context = context;
     this.settings = settings;
-    this.streamProcessor = streamProcessor;
+    this.streamProcessor = _streamProcessor;
     this.providerManager = providerManager;
     this.contextManager = contextManager;
   }
 
   onOpen(): void {
-    logger.debug('Opening FlowAI dialog', this.context);
+    logger.info('Opening FlowAI dialog - using Obsidian best practices');
     eventBus.emit('dialog-opened', { context: this.context });
 
-    this.containerEl.addClass('flowai-dialog');
-    this.titleEl.setText('FlowAI');
+    try {
+      // Critical: Clear existing content - this is the #1 cause of invisible modals
+      const { contentEl } = this;
+      contentEl.empty();
+      
+      // Add the flowai-dialog class to ensure CSS styles are applied
+      contentEl.addClass('flowai-dialog');
+      
+      const wrapper = contentEl.createEl('div', { cls: 'flowai-modal-wrapper' });
+      const titleSection = wrapper.createEl('div', { cls: 'flowai-modal-header' });
+      titleSection.createEl('h2', { text: 'FlowAI', cls: 'flowai-modal-title' });
+      
+      const mainContent = wrapper.createEl('div', { cls: 'flowai-modal-body' });
+      
+      const toolbar = mainContent.createDiv('flowai-toolbar');
+      this.createToolbarButtons(toolbar);
 
-    this.createContent();
-    this.setupEventListeners();
-    this.loadProviders();
-    this.positionDialog();
+      this.contextTags = mainContent.createDiv('flowai-context-tags');
+      this.updateContextTags();
+
+      const inputContainer = mainContent.createDiv('flowai-input-container');
+      this.inputEl = inputContainer.createEl('textarea', {
+        cls: 'flowai-textarea',
+        attr: {
+          placeholder: this.getPlaceholderText(),
+          rows: '3',
+          spellcheck: 'false',
+          autofocus: 'true',
+        },
+      });
+
+      const modelContainer = mainContent.createDiv('flowai-model-container');
+      this.createModelSelection(modelContainer);
+
+      const buttonContainer = mainContent.createDiv('flowai-button-container');
+      this.createButtons(buttonContainer);
+
+      this.fileInput = mainContent.createEl('input', {
+        type: 'file',
+        attr: {
+          accept: 'image/*',
+          multiple: 'true',
+          style: 'display: none;',
+        },
+      });
+
+      this.setupEventListeners();
+      this.loadProviders();
+      this.ensureModalVisibility();
+    } catch (error) {
+      logger.error('Error in dialog onOpen', error);
+      throw error;
+    }
   }
 
   onClose(): void {
-    logger.debug('Closing FlowAI dialog');
     eventBus.emit('dialog-closed', { context: this.context });
+    
+    const { contentEl } = this;
+    contentEl.empty();
+    
     this.cleanup();
   }
 
   private createContent(): void {
     const { contentEl } = this;
-    contentEl.empty();
+    
+    try {
+      contentEl.empty();
 
-    // Create toolbar
-    const toolbar = contentEl.createDiv('flowai-toolbar');
-    this.createToolbarButtons(toolbar);
+      const toolbar = contentEl.createDiv('flowai-toolbar');
+      this.createToolbarButtons(toolbar);
 
-    // Create context tags area
-    this.contextTags = contentEl.createDiv('flowai-context-tags');
-    this.updateContextTags();
+      this.contextTags = contentEl.createDiv('flowai-context-tags');
+      this.updateContextTags();
 
-    // Create input area
-    const inputContainer = contentEl.createDiv('flowai-input-container');
-    this.inputEl = inputContainer.createEl('textarea', {
-      cls: 'flowai-textarea',
-      attr: {
-        placeholder: this.getPlaceholderText(),
-        rows: '3',
-        spellcheck: 'false',
-        autofocus: 'true',
-      },
-    });
+      const inputContainer = contentEl.createDiv('flowai-input-container');
+      this.inputEl = inputContainer.createEl('textarea', {
+        cls: 'flowai-textarea',
+        attr: {
+          placeholder: this.getPlaceholderText(),
+          rows: '3',
+          spellcheck: 'false',
+          autofocus: 'true',
+        },
+      });
 
-    // Create model selection
-    const modelContainer = contentEl.createDiv('flowai-model-container');
-    this.createModelSelection(modelContainer);
+      const modelContainer = contentEl.createDiv('flowai-model-container');
+      this.createModelSelection(modelContainer);
 
-    // Create buttons
-    const buttonContainer = contentEl.createDiv('flowai-button-container');
-    this.createButtons(buttonContainer);
+      const buttonContainer = contentEl.createDiv('flowai-button-container');
+      this.createButtons(buttonContainer);
 
-    // Create hidden file input
-    this.fileInput = contentEl.createEl('input', {
-      type: 'file',
-      attr: {
-        accept: 'image/*',
-        multiple: 'true',
-        style: 'display: none;',
-      },
-    });
+      this.fileInput = contentEl.createEl('input', {
+        type: 'file',
+        attr: {
+          accept: 'image/*',
+          multiple: 'true',
+          style: 'display: none;',
+        },
+      });
+    } catch (error) {
+      logger.error('Error creating dialog content', error);
+      throw error;
+    }
   }
 
   private createToolbarButtons(container: HTMLElement): void {
@@ -133,14 +182,32 @@ export class FlowAIDialog extends Modal {
   }
 
   private createModelSelection(container: HTMLElement): void {
-    const providerLabel = container.createEl('label', { text: 'Provider:' });
-    this.providerSelect = container.createEl('select', { cls: 'flowai-select' });
+    logger.info('Creating model selection');
+    
+    try {
+      const providerLabel = container.createEl('label', { text: 'Provider:' });
+      logger.info('Created provider label');
+      
+      this.providerSelect = container.createEl('select', { cls: 'flowai-select' });
+      logger.info('Created provider select element');
 
-    const modelLabel = container.createEl('label', { text: 'Model:' });
-    this.modelSelect = container.createEl('select', { cls: 'flowai-select' });
+      const modelLabel = container.createEl('label', { text: 'Model:' });
+      logger.info('Created model label');
+      
+      this.modelSelect = container.createEl('select', { cls: 'flowai-select' });
+      logger.info('Created model select element');
 
-    // Add event listeners
-    this.providerSelect.addEventListener('change', () => this.loadModels());
+      // Add event listeners
+      if (this.providerSelect) {
+        this.providerSelect.addEventListener('change', () => this.loadModels());
+        logger.info('Added provider select change listener');
+      }
+      
+      logger.info('Model selection created successfully');
+    } catch (error) {
+      logger.error('Error creating model selection', error);
+      throw error;
+    }
   }
 
   private createButtons(container: HTMLElement): void {
@@ -218,18 +285,22 @@ export class FlowAIDialog extends Modal {
   private async loadProviders(): Promise<void> {
     if (!this.providerSelect) return;
 
-    const providers = this.settings.providers.filter(p => p.enabled);
-    this.providerSelect.innerHTML = '';
+    try {
+      const providers = this.settings.providers.filter(p => p.enabled);
+      this.providerSelect.innerHTML = '';
 
-    providers.forEach(provider => {
-      const option = this.providerSelect!.createEl('option', {
-        value: provider.id,
-        text: provider.name,
+      providers.forEach(provider => {
+        this.providerSelect!.createEl('option', {
+          value: provider.id,
+          text: provider.name,
+        });
       });
-    });
 
-    if (providers.length > 0) {
-      this.loadModels();
+      if (providers.length > 0) {
+        this.loadModels();
+      }
+    } catch (error) {
+      logger.error('Error loading providers', error);
     }
   }
 
@@ -299,14 +370,12 @@ export class FlowAIDialog extends Modal {
   }
 
   private async processRequest(prompt: string, providerId: string, modelId: string): Promise<void> {
-    // Get the current editor
     const activeView = this.app.workspace.getActiveViewOfType(MarkdownView);
     if (!activeView) {
       throw new Error('No active markdown view');
     }
     const editor = activeView.editor;
 
-    // Build the AI request
     const aiRequest = await this.contextManager.buildRequest({
       prompt,
       providerId,
@@ -315,11 +384,13 @@ export class FlowAIDialog extends Modal {
       selectedNotes: this.selectedNotes,
       selectedFolder: this.selectedFolder,
       selectedFiles: this.selectedFiles,
-      context: this.context,
+      context: {
+        ...this.context,
+        providerManager: this.providerManager,
+      },
       editor,
     });
 
-    // Get the provider instance
     const provider = this.providerManager.getProvider(providerId);
     if (!provider) {
       throw new Error(`Provider ${providerId} not found`);
@@ -328,7 +399,6 @@ export class FlowAIDialog extends Modal {
     this.close();
 
     try {
-      // Create and process the stream
       const stream = await provider.createStream(aiRequest);
       await this.processStreamManually(stream, editor);
     } catch (error) {
@@ -359,43 +429,166 @@ export class FlowAIDialog extends Modal {
     modal.open();
   }
 
-  private async processStreamManually(stream: ReadableStream, editor: Editor): Promise<void> {
+  private async processStreamManually(stream: ReadableStream<Uint8Array>, editor: Editor): Promise<void> {
     const reader = stream.getReader();
+    const decoder = new TextDecoder();
     let accumulatedText = '';
-    const cursor = editor.getCursor();
-    let currentCursor = { ...cursor };
+    const initialCursor = editor.getCursor();
+    let currentCursor = { ...initialCursor };
 
     try {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        // Assuming value is text chunks
+        // Decode the Uint8Array to string
         if (value) {
-          accumulatedText += value;
+          const chunk = decoder.decode(value, { stream: true });
+          accumulatedText += chunk;
 
-          // Insert text at cursor position with typewriter effect
-          if (this.settings.behavior.streamingBehavior === 'typewriter') {
-            // Simulate typewriter effect
-            for (const char of value) {
-              editor.replaceRange(char, currentCursor);
-              currentCursor.ch += char.length;
+          // Process complete lines (SSE format)
+          const lines = accumulatedText.split('\n');
+          accumulatedText = lines.pop() || ''; // Keep incomplete line for next iteration
 
-              // Add delay for typewriter effect
-              await new Promise(resolve => setTimeout(resolve, this.settings.behavior.typewriterSpeed));
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              const data = line.slice(6);
+
+              if (data === '[DONE]') {
+                return;
+              }
+
+              try {
+                const parsed = JSON.parse(data);
+                const content = this.extractContentFromStream(parsed);
+
+                if (content) {
+                  await this.insertContentSafely(editor, content, currentCursor);
+                  
+                  // Update cursor position after successful insertion
+                  currentCursor = { ...editor.getCursor() };
+                }
+              } catch (parseError) {
+                logger.warn('Failed to parse stream data', parseError);
+              }
             }
-          } else {
-            // Chunk mode - insert all at once
-            editor.replaceRange(value, currentCursor);
-            currentCursor.ch += value.length;
           }
+        }
+      }
 
-          // Update cursor position
-          editor.setCursor(currentCursor);
+      // Process any remaining data
+      if (accumulatedText.trim()) {
+        const lines = accumulatedText.split('\n');
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            const data = line.slice(6);
+            if (data !== '[DONE]') {
+              try {
+                const parsed = JSON.parse(data);
+                const content = this.extractContentFromStream(parsed);
+                if (content) {
+                  await this.insertContentSafely(editor, content, currentCursor);
+                  
+                  // Update cursor position after successful insertion
+                  currentCursor = { ...editor.getCursor() };
+                }
+              } catch (parseError) {
+                logger.warn('Failed to parse final stream data', parseError);
+              }
+            }
+          }
         }
       }
     } finally {
       reader.releaseLock();
+    }
+  }
+
+  private extractContentFromStream(parsed: any): string {
+    // Handle different response formats from different providers
+    if (parsed.choices?.[0]?.delta?.content) {
+      return parsed.choices[0].delta.content;
+    }
+
+    if (parsed.content) {
+      return parsed.content;
+    }
+
+    return '';
+  }
+
+  private async insertContentSafely(editor: Editor, content: string, cursor: EditorPosition): Promise<void> {
+    try {
+      // Validate cursor position
+      if (!cursor || typeof cursor.line !== 'number' || typeof cursor.ch !== 'number') {
+        logger.warn('Invalid cursor position for content insertion', cursor);
+        return;
+      }
+
+      // Validate cursor is within bounds
+      const lastLine = editor.lastLine();
+      if (cursor.line < 0 || cursor.line > lastLine) {
+        logger.warn('Cursor out of bounds during content insertion', { cursor, lastLine });
+        return;
+      }
+
+      // Get line text to validate character position
+      const lineText = editor.getLine(cursor.line);
+      if (lineText === null || lineText === undefined) {
+        logger.warn('Cannot get line text during content insertion', { line: cursor.line });
+        return;
+      }
+
+      // Handle line breaks in content properly
+      const lines = content.split('\n');
+      
+      if (this.settings.behavior.streamingBehavior === 'typewriter') {
+        // Typewriter effect - insert character by character
+        for (const char of content) {
+          try {
+            // Handle newlines properly
+            if (char === '\n') {
+              // Insert newline and move to next line
+              editor.replaceRange(char, cursor);
+              cursor.line += 1;
+              cursor.ch = 0;
+            } else {
+              // Insert character at current position
+              editor.replaceRange(char, cursor);
+              cursor.ch += char.length;
+            }
+            
+            // Add delay for typewriter effect
+            await new Promise(resolve => setTimeout(resolve, this.settings.behavior.typewriterSpeed));
+          } catch (charError) {
+            logger.error('Error inserting character during typewriter effect', charError);
+            break;
+          }
+        }
+      } else {
+        // Chunk mode - insert all at once
+        if (lines.length > 1) {
+          // Multi-line content
+          for (let i = 0; i < lines.length; i++) {
+            if (i > 0) {
+              // Move to next line for subsequent lines
+              cursor.line += 1;
+              cursor.ch = 0;
+            }
+            editor.replaceRange(lines[i], cursor);
+            cursor.ch = lines[i].length;
+          }
+        } else {
+          // Single line content
+          editor.replaceRange(content, cursor);
+          cursor.ch += content.length;
+        }
+      }
+      
+      // Update editor cursor to final position
+      editor.setCursor(cursor);
+    } catch (error) {
+      logger.error('Error during safe content insertion', error);
     }
   }
 
@@ -449,13 +642,37 @@ export class FlowAIDialog extends Modal {
   }
 
   private positionDialog(): void {
-    const { position } = this.context;
+    logger.info('Using Obsidian built-in modal positioning - REMOVING ALL MANUAL POSITIONING');
+    
+    // CRITICAL FIX: Remove ALL manual positioning!
+    // Obsidian modals should NOT have their positioning manually manipulated.
+    // The modal system handles this automatically.
+    
+    // Don't do ANYTHING with modalEl.style - let Obsidian handle it completely
+    logger.info('Dialog positioning handled by Obsidian modal system - no manual intervention needed');
+  }
 
-    // Position dialog near cursor
-    this.modalEl.style.position = 'absolute';
-    this.modalEl.style.left = `${position.left}px`;
-    this.modalEl.style.top = `${position.top}px`;
-    this.modalEl.style.transform = 'translate(-50%, -100%)';
+  private ensureModalVisibility(): void {
+    logger.info('Ensuring modal visibility');
+    
+    try {
+      // Check modal visibility silently
+      if (this.modalEl) {
+        const modalRect = this.modalEl.getBoundingClientRect();
+        if (modalRect.width === 0 || modalRect.height === 0) {
+          logger.warn('Modal has zero dimensions, may be invisible');
+        }
+      }
+      
+      if (this.contentEl) {
+        const contentRect = this.contentEl.getBoundingClientRect();
+        if (contentRect.width === 0 || contentRect.height === 0) {
+          logger.warn('Content has zero dimensions, may be invisible');
+        }
+      }
+    } catch (error) {
+      logger.error('Error checking modal visibility', error);
+    }
   }
 
   private cleanup(): void {

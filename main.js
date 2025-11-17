@@ -1593,7 +1593,6 @@ var createProviderManager = (configurationManager) => {
 };
 
 // src/services/StreamProcessor.ts
-init_providers();
 var StreamProcessor = class {
   constructor() {
     this.activeStreams = /* @__PURE__ */ new Map();
@@ -1604,18 +1603,14 @@ var StreamProcessor = class {
     logger.info("Starting stream processing", { streamId, mode: request.context.mode });
     try {
       eventBus.emit("stream-started", { request: request.request });
-      const provider = ProviderFactory.createProvider({
-        id: request.request.model,
-        name: request.request.model,
-        type: "openai",
-        // This should be determined from settings
-        apiKey: "",
-        // This should be retrieved from settings
-        baseUrl: "",
-        models: [],
-        enabled: true,
-        isCustom: false
-      });
+      const providerManager = request.context.providerManager;
+      if (!providerManager) {
+        throw new Error("ProviderManager not available in context");
+      }
+      const provider = providerManager.getProvider(request.request.providerId);
+      if (!provider) {
+        throw new Error(`Provider ${request.request.providerId} not found`);
+      }
       const stream = await provider.createStream(request.request);
       this.activeStreams.set(streamId, stream);
       await this.processStream(stream, streamId, request);
@@ -1803,7 +1798,7 @@ var StreamProcessor = class {
     console.error("FlowAI Error:", error);
   }
   generateStreamId() {
-    return `stream_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    return `stream_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
   }
   cleanupStream(streamId) {
     this.activeStreams.delete(streamId);
@@ -1857,6 +1852,7 @@ var ContextManager = class {
       prompt: systemPrompt,
       context: editorContext,
       model: modelId,
+      providerId,
       noteContext: noteContext.length > 0 ? noteContext : void 0,
       folderContext: folderContext || void 0,
       images: selectedFiles.length > 0 ? selectedFiles : void 0,
@@ -2261,7 +2257,7 @@ var createFolderPickerModal = (app, plugin, onSelect) => {
 
 // src/ui/FlowAIDialog.ts
 var FlowAIDialog = class extends import_obsidian4.Modal {
-  constructor(app, plugin, context, settings, streamProcessor, providerManager, contextManager) {
+  constructor(app, plugin, context, settings, _streamProcessor, providerManager, contextManager) {
     super(app);
     this.inputEl = null;
     this.submitBtn = null;
@@ -2276,54 +2272,95 @@ var FlowAIDialog = class extends import_obsidian4.Modal {
     this.plugin = plugin;
     this.context = context;
     this.settings = settings;
-    this.streamProcessor = streamProcessor;
+    this.streamProcessor = _streamProcessor;
     this.providerManager = providerManager;
     this.contextManager = contextManager;
   }
   onOpen() {
-    logger.debug("Opening FlowAI dialog", this.context);
+    logger.info("Opening FlowAI dialog - using Obsidian best practices");
     eventBus.emit("dialog-opened", { context: this.context });
-    this.containerEl.addClass("flowai-dialog");
-    this.titleEl.setText("FlowAI");
-    this.createContent();
-    this.setupEventListeners();
-    this.loadProviders();
-    this.positionDialog();
+    try {
+      const { contentEl } = this;
+      contentEl.empty();
+      contentEl.addClass("flowai-dialog");
+      const wrapper = contentEl.createEl("div", { cls: "flowai-modal-wrapper" });
+      const titleSection = wrapper.createEl("div", { cls: "flowai-modal-header" });
+      titleSection.createEl("h2", { text: "FlowAI", cls: "flowai-modal-title" });
+      const mainContent = wrapper.createEl("div", { cls: "flowai-modal-body" });
+      const toolbar = mainContent.createDiv("flowai-toolbar");
+      this.createToolbarButtons(toolbar);
+      this.contextTags = mainContent.createDiv("flowai-context-tags");
+      this.updateContextTags();
+      const inputContainer = mainContent.createDiv("flowai-input-container");
+      this.inputEl = inputContainer.createEl("textarea", {
+        cls: "flowai-textarea",
+        attr: {
+          placeholder: this.getPlaceholderText(),
+          rows: "3",
+          spellcheck: "false",
+          autofocus: "true"
+        }
+      });
+      const modelContainer = mainContent.createDiv("flowai-model-container");
+      this.createModelSelection(modelContainer);
+      const buttonContainer = mainContent.createDiv("flowai-button-container");
+      this.createButtons(buttonContainer);
+      this.fileInput = mainContent.createEl("input", {
+        type: "file",
+        attr: {
+          accept: "image/*",
+          multiple: "true",
+          style: "display: none;"
+        }
+      });
+      this.setupEventListeners();
+      this.loadProviders();
+      this.ensureModalVisibility();
+    } catch (error) {
+      logger.error("Error in dialog onOpen", error);
+      throw error;
+    }
   }
   onClose() {
-    logger.debug("Closing FlowAI dialog");
     eventBus.emit("dialog-closed", { context: this.context });
+    const { contentEl } = this;
+    contentEl.empty();
     this.cleanup();
   }
   createContent() {
     const { contentEl } = this;
-    contentEl.empty();
-    const toolbar = contentEl.createDiv("flowai-toolbar");
-    this.createToolbarButtons(toolbar);
-    this.contextTags = contentEl.createDiv("flowai-context-tags");
-    this.updateContextTags();
-    const inputContainer = contentEl.createDiv("flowai-input-container");
-    this.inputEl = inputContainer.createEl("textarea", {
-      cls: "flowai-textarea",
-      attr: {
-        placeholder: this.getPlaceholderText(),
-        rows: "3",
-        spellcheck: "false",
-        autofocus: "true"
-      }
-    });
-    const modelContainer = contentEl.createDiv("flowai-model-container");
-    this.createModelSelection(modelContainer);
-    const buttonContainer = contentEl.createDiv("flowai-button-container");
-    this.createButtons(buttonContainer);
-    this.fileInput = contentEl.createEl("input", {
-      type: "file",
-      attr: {
-        accept: "image/*",
-        multiple: "true",
-        style: "display: none;"
-      }
-    });
+    try {
+      contentEl.empty();
+      const toolbar = contentEl.createDiv("flowai-toolbar");
+      this.createToolbarButtons(toolbar);
+      this.contextTags = contentEl.createDiv("flowai-context-tags");
+      this.updateContextTags();
+      const inputContainer = contentEl.createDiv("flowai-input-container");
+      this.inputEl = inputContainer.createEl("textarea", {
+        cls: "flowai-textarea",
+        attr: {
+          placeholder: this.getPlaceholderText(),
+          rows: "3",
+          spellcheck: "false",
+          autofocus: "true"
+        }
+      });
+      const modelContainer = contentEl.createDiv("flowai-model-container");
+      this.createModelSelection(modelContainer);
+      const buttonContainer = contentEl.createDiv("flowai-button-container");
+      this.createButtons(buttonContainer);
+      this.fileInput = contentEl.createEl("input", {
+        type: "file",
+        attr: {
+          accept: "image/*",
+          multiple: "true",
+          style: "display: none;"
+        }
+      });
+    } catch (error) {
+      logger.error("Error creating dialog content", error);
+      throw error;
+    }
   }
   createToolbarButtons(container) {
     const uploadBtn = container.createEl("button", {
@@ -2346,11 +2383,25 @@ var FlowAIDialog = class extends import_obsidian4.Modal {
     folderBtn.addEventListener("click", () => this.selectFolder());
   }
   createModelSelection(container) {
-    const providerLabel = container.createEl("label", { text: "Provider:" });
-    this.providerSelect = container.createEl("select", { cls: "flowai-select" });
-    const modelLabel = container.createEl("label", { text: "Model:" });
-    this.modelSelect = container.createEl("select", { cls: "flowai-select" });
-    this.providerSelect.addEventListener("change", () => this.loadModels());
+    logger.info("Creating model selection");
+    try {
+      const providerLabel = container.createEl("label", { text: "Provider:" });
+      logger.info("Created provider label");
+      this.providerSelect = container.createEl("select", { cls: "flowai-select" });
+      logger.info("Created provider select element");
+      const modelLabel = container.createEl("label", { text: "Model:" });
+      logger.info("Created model label");
+      this.modelSelect = container.createEl("select", { cls: "flowai-select" });
+      logger.info("Created model select element");
+      if (this.providerSelect) {
+        this.providerSelect.addEventListener("change", () => this.loadModels());
+        logger.info("Added provider select change listener");
+      }
+      logger.info("Model selection created successfully");
+    } catch (error) {
+      logger.error("Error creating model selection", error);
+      throw error;
+    }
   }
   createButtons(container) {
     this.cancelBtn = container.createEl("button", {
@@ -2409,16 +2460,20 @@ var FlowAIDialog = class extends import_obsidian4.Modal {
   }
   async loadProviders() {
     if (!this.providerSelect) return;
-    const providers = this.settings.providers.filter((p) => p.enabled);
-    this.providerSelect.innerHTML = "";
-    providers.forEach((provider) => {
-      const option = this.providerSelect.createEl("option", {
-        value: provider.id,
-        text: provider.name
+    try {
+      const providers = this.settings.providers.filter((p) => p.enabled);
+      this.providerSelect.innerHTML = "";
+      providers.forEach((provider) => {
+        this.providerSelect.createEl("option", {
+          value: provider.id,
+          text: provider.name
+        });
       });
-    });
-    if (providers.length > 0) {
-      this.loadModels();
+      if (providers.length > 0) {
+        this.loadModels();
+      }
+    } catch (error) {
+      logger.error("Error loading providers", error);
     }
   }
   async loadModels() {
@@ -2487,7 +2542,10 @@ var FlowAIDialog = class extends import_obsidian4.Modal {
       selectedNotes: this.selectedNotes,
       selectedFolder: this.selectedFolder,
       selectedFiles: this.selectedFiles,
-      context: this.context,
+      context: {
+        ...this.context,
+        providerManager: this.providerManager
+      },
       editor
     });
     const provider = this.providerManager.getProvider(providerId);
@@ -2525,30 +2583,125 @@ var FlowAIDialog = class extends import_obsidian4.Modal {
   }
   async processStreamManually(stream, editor) {
     const reader = stream.getReader();
+    const decoder = new TextDecoder();
     let accumulatedText = "";
-    const cursor = editor.getCursor();
-    let currentCursor = { ...cursor };
+    const initialCursor = editor.getCursor();
+    let currentCursor = { ...initialCursor };
     try {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
         if (value) {
-          accumulatedText += value;
-          if (this.settings.behavior.streamingBehavior === "typewriter") {
-            for (const char of value) {
-              editor.replaceRange(char, currentCursor);
-              currentCursor.ch += char.length;
-              await new Promise((resolve) => setTimeout(resolve, this.settings.behavior.typewriterSpeed));
+          const chunk = decoder.decode(value, { stream: true });
+          accumulatedText += chunk;
+          const lines = accumulatedText.split("\n");
+          accumulatedText = lines.pop() || "";
+          for (const line of lines) {
+            if (line.startsWith("data: ")) {
+              const data = line.slice(6);
+              if (data === "[DONE]") {
+                return;
+              }
+              try {
+                const parsed = JSON.parse(data);
+                const content = this.extractContentFromStream(parsed);
+                if (content) {
+                  await this.insertContentSafely(editor, content, currentCursor);
+                  currentCursor = { ...editor.getCursor() };
+                }
+              } catch (parseError) {
+                logger.warn("Failed to parse stream data", parseError);
+              }
             }
-          } else {
-            editor.replaceRange(value, currentCursor);
-            currentCursor.ch += value.length;
           }
-          editor.setCursor(currentCursor);
+        }
+      }
+      if (accumulatedText.trim()) {
+        const lines = accumulatedText.split("\n");
+        for (const line of lines) {
+          if (line.startsWith("data: ")) {
+            const data = line.slice(6);
+            if (data !== "[DONE]") {
+              try {
+                const parsed = JSON.parse(data);
+                const content = this.extractContentFromStream(parsed);
+                if (content) {
+                  await this.insertContentSafely(editor, content, currentCursor);
+                  currentCursor = { ...editor.getCursor() };
+                }
+              } catch (parseError) {
+                logger.warn("Failed to parse final stream data", parseError);
+              }
+            }
+          }
         }
       }
     } finally {
       reader.releaseLock();
+    }
+  }
+  extractContentFromStream(parsed) {
+    var _a, _b, _c;
+    if ((_c = (_b = (_a = parsed.choices) == null ? void 0 : _a[0]) == null ? void 0 : _b.delta) == null ? void 0 : _c.content) {
+      return parsed.choices[0].delta.content;
+    }
+    if (parsed.content) {
+      return parsed.content;
+    }
+    return "";
+  }
+  async insertContentSafely(editor, content, cursor) {
+    try {
+      if (!cursor || typeof cursor.line !== "number" || typeof cursor.ch !== "number") {
+        logger.warn("Invalid cursor position for content insertion", cursor);
+        return;
+      }
+      const lastLine = editor.lastLine();
+      if (cursor.line < 0 || cursor.line > lastLine) {
+        logger.warn("Cursor out of bounds during content insertion", { cursor, lastLine });
+        return;
+      }
+      const lineText = editor.getLine(cursor.line);
+      if (lineText === null || lineText === void 0) {
+        logger.warn("Cannot get line text during content insertion", { line: cursor.line });
+        return;
+      }
+      const lines = content.split("\n");
+      if (this.settings.behavior.streamingBehavior === "typewriter") {
+        for (const char of content) {
+          try {
+            if (char === "\n") {
+              editor.replaceRange(char, cursor);
+              cursor.line += 1;
+              cursor.ch = 0;
+            } else {
+              editor.replaceRange(char, cursor);
+              cursor.ch += char.length;
+            }
+            await new Promise((resolve) => setTimeout(resolve, this.settings.behavior.typewriterSpeed));
+          } catch (charError) {
+            logger.error("Error inserting character during typewriter effect", charError);
+            break;
+          }
+        }
+      } else {
+        if (lines.length > 1) {
+          for (let i = 0; i < lines.length; i++) {
+            if (i > 0) {
+              cursor.line += 1;
+              cursor.ch = 0;
+            }
+            editor.replaceRange(lines[i], cursor);
+            cursor.ch = lines[i].length;
+          }
+        } else {
+          editor.replaceRange(content, cursor);
+          cursor.ch += content.length;
+        }
+      }
+      editor.setCursor(cursor);
+    } catch (error) {
+      logger.error("Error during safe content insertion", error);
     }
   }
   handleFileSelect(e) {
@@ -2590,11 +2743,27 @@ var FlowAIDialog = class extends import_obsidian4.Modal {
     });
   }
   positionDialog() {
-    const { position } = this.context;
-    this.modalEl.style.position = "absolute";
-    this.modalEl.style.left = `${position.left}px`;
-    this.modalEl.style.top = `${position.top}px`;
-    this.modalEl.style.transform = "translate(-50%, -100%)";
+    logger.info("Using Obsidian built-in modal positioning - REMOVING ALL MANUAL POSITIONING");
+    logger.info("Dialog positioning handled by Obsidian modal system - no manual intervention needed");
+  }
+  ensureModalVisibility() {
+    logger.info("Ensuring modal visibility");
+    try {
+      if (this.modalEl) {
+        const modalRect = this.modalEl.getBoundingClientRect();
+        if (modalRect.width === 0 || modalRect.height === 0) {
+          logger.warn("Modal has zero dimensions, may be invisible");
+        }
+      }
+      if (this.contentEl) {
+        const contentRect = this.contentEl.getBoundingClientRect();
+        if (contentRect.width === 0 || contentRect.height === 0) {
+          logger.warn("Content has zero dimensions, may be invisible");
+        }
+      }
+    } catch (error) {
+      logger.error("Error checking modal visibility", error);
+    }
   }
   cleanup() {
     this.selectedFiles = [];
@@ -2624,28 +2793,47 @@ var SymbolDetector = class {
     this.debouncedCheck = (0, import_debounce.default)(this.checkForSymbol.bind(this), 300);
   }
   handleEditorChange(editor, view) {
+    logger.debug("Editor change detected", { isEnabled: this.isEnabled() });
+    if (!this.isEnabled()) return;
     this.debouncedCheck(editor);
   }
   handleKeyup(event, editor) {
+    logger.debug("Keyup event", { key: event.key, isEnabled: this.isEnabled() });
+    if (!this.isEnabled()) return;
     if (event.key === "@" || event.key === "#") {
+      logger.debug("Trigger key detected", event.key);
       this.checkForSymbol(editor);
     }
   }
   checkForSymbol(editor) {
     try {
+      logger.debug("Checking for symbol", { isEnabled: this.isEnabled() });
+      if (!this.isEnabled()) {
+        logger.debug("Symbol detection disabled");
+        return;
+      }
       const cursor = editor.getCursor();
+      logger.debug("Current cursor position", cursor);
       const line = editor.getLine(cursor.line);
+      logger.debug("Current line text", { line, cursor });
       const beforeCursor = line.substring(0, cursor.ch);
       const afterCursor = line.substring(cursor.ch);
+      logger.debug("Text analysis", { beforeCursor, afterCursor });
       const symbolMatch = beforeCursor.match(/[@#]$/);
+      logger.debug("Symbol match check", { symbolMatch, beforeCursor });
       if (!symbolMatch) return;
       const symbol = symbolMatch[0];
-      if (this.isPartOfWord(beforeCursor, symbol)) return;
+      logger.debug("Symbol found", symbol);
+      if (this.isPartOfWord(beforeCursor, symbol)) {
+        logger.debug("Symbol is part of word, ignoring");
+        return;
+      }
       if (this.lastPosition && this.lastPosition.line === cursor.line && this.lastPosition.ch === cursor.ch) {
+        logger.debug("Same position as last detection, ignoring");
         return;
       }
       this.lastPosition = { ...cursor };
-      logger.debug("Symbol detected", { symbol, position: cursor });
+      logger.info("Symbol detected - emitting event", { symbol, position: cursor });
       eventBus.emit("symbol-detected", { symbol, position: cursor });
     } catch (error) {
       logger.error("Error in symbol detection", error);
@@ -3694,6 +3882,7 @@ var FlowAIPlugin = class extends import_obsidian9.Plugin {
   }
   setupEventListeners() {
     eventBus.on("symbol-detected", async (data) => {
+      logger.info("Symbol detection event received", data);
       await this.handleSymbolDetected(data);
     });
     eventBus.on("stream-started", (data) => {
@@ -3769,24 +3958,32 @@ var FlowAIPlugin = class extends import_obsidian9.Plugin {
     super.addSettingTab(this.settingsTab);
   }
   async handleSymbolDetected(data) {
+    logger.info("Handling symbol detected event", data);
     const activeView = this.app.workspace.getActiveViewOfType(import_obsidian9.MarkdownView);
-    if (!activeView) return;
+    if (!activeView) {
+      logger.warn("No active markdown view for symbol detection");
+      return;
+    }
     const editor = activeView.editor;
+    logger.info("Opening dialog for symbol", { symbol: data.symbol, position: data.position });
     this.openDialog(editor, data.symbol);
   }
   openDialog(editor, trigger, mode) {
+    logger.info("Starting openDialog", { trigger, mode });
     try {
       const cursor = editor.getCursor();
+      logger.info("Current cursor position", cursor);
       if (!cursor || typeof cursor.line !== "number" || typeof cursor.ch !== "number") {
-        logger.warn("Invalid cursor position", cursor);
+        logger.error("Invalid cursor position", cursor);
         return;
       }
       const lastLine = editor.lastLine();
       if (cursor.line < 0 || cursor.line > lastLine) {
-        logger.warn("Cursor line out of bounds", { cursor, lastLine });
+        logger.error("Cursor line out of bounds", { cursor, lastLine });
         return;
       }
       const selectedText = editor.getSelection();
+      logger.info("Selected text", { selectedText });
       const context = {
         trigger,
         position: cursor,
@@ -3794,6 +3991,8 @@ var FlowAIPlugin = class extends import_obsidian9.Plugin {
         mode: mode || (trigger === "@" ? "continue" : "rewrite"),
         context: this.contextManager.getCursorContext(editor)
       };
+      logger.info("Creating dialog context", context);
+      logger.info("Creating FlowAIDialog instance");
       const dialog = createFlowAIDialog(
         this.app,
         this,
@@ -3803,7 +4002,9 @@ var FlowAIPlugin = class extends import_obsidian9.Plugin {
         this.providerManager,
         this.contextManager
       );
+      logger.info("Dialog created, calling open()");
       dialog.open();
+      logger.info("Dialog open() completed");
     } catch (error) {
       logger.error("Failed to open dialog", error);
       new import_obsidian9.Notice("\u6253\u5F00 FlowAI \u5BF9\u8BDD\u6846\u5931\u8D25", 3e3);

@@ -92,6 +92,7 @@ export default class FlowAIPlugin extends Plugin {
   private setupEventListeners(): void {
     // Listen for symbol detection
     eventBus.on('symbol-detected', async (data) => {
+      logger.info('Symbol detection event received', data);
       await this.handleSymbolDetected(data);
     });
 
@@ -189,31 +190,41 @@ export default class FlowAIPlugin extends Plugin {
   }
 
   private async handleSymbolDetected(data: { symbol: '@' | '#'; position: { line: number; ch: number } }): Promise<void> {
+    logger.info('Handling symbol detected event', data);
+    
     const activeView = this.app.workspace.getActiveViewOfType(MarkdownView);
-    if (!activeView) return;
+    if (!activeView) {
+      logger.warn('No active markdown view for symbol detection');
+      return;
+    }
 
     const editor = activeView.editor;
+    logger.info('Opening dialog for symbol', { symbol: data.symbol, position: data.position });
     this.openDialog(editor, data.symbol);
   }
 
   private openDialog(editor: Editor, trigger: '@' | '#', mode?: DialogContext['mode']): void {
+    logger.info('Starting openDialog', { trigger, mode });
+    
     try {
       const cursor = editor.getCursor();
+      logger.info('Current cursor position', cursor);
 
       // 验证光标位置的有效性
       if (!cursor || typeof cursor.line !== 'number' || typeof cursor.ch !== 'number') {
-        logger.warn('Invalid cursor position', cursor);
+        logger.error('Invalid cursor position', cursor);
         return;
       }
 
       // 验证光标位置是否在编辑器范围内
       const lastLine = editor.lastLine();
       if (cursor.line < 0 || cursor.line > lastLine) {
-        logger.warn('Cursor line out of bounds', { cursor, lastLine });
+        logger.error('Cursor line out of bounds', { cursor, lastLine });
         return;
       }
 
       const selectedText = editor.getSelection();
+      logger.info('Selected text', { selectedText });
 
       const context: DialogContext = {
         trigger,
@@ -222,7 +233,10 @@ export default class FlowAIPlugin extends Plugin {
         mode: mode || (trigger === '@' ? 'continue' : 'rewrite'),
         context: this.contextManager.getCursorContext(editor),
       };
+      
+      logger.info('Creating dialog context', context);
 
+      logger.info('Creating FlowAIDialog instance');
       const dialog = createFlowAIDialog(
         this.app,
         this,
@@ -232,8 +246,11 @@ export default class FlowAIPlugin extends Plugin {
         this.providerManager,
         this.contextManager
       );
-
+      
+      logger.info('Dialog created, calling open()');
       dialog.open();
+      logger.info('Dialog open() completed');
+      
     } catch (error) {
       logger.error('Failed to open dialog', error);
       new Notice('打开 FlowAI 对话框失败', 3000);

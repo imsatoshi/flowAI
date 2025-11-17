@@ -1,0 +1,61 @@
+{
+  "model": "/media/the-architect/DATA1/kimi-deploy/kimi-model",
+  "model_id": "kimi-8b-gguf",
+  "dtype": "float16",
+  "max_model_len": 8192,
+  "gpu_memory_utilization": 0.85,
+  "tensor_parallel_size": 1,
+  "pipeline_parallel_size": 1,
+  "enable_prefix_caching": true,
+  "swap_space": 8,
+  "max_num_batched_tokens": 8192,
+  "max_num_seqs": 512,
+  "disable_log_stats": false,
+  "log_level": "INFO",
+  "quantization": "gguf",
+  "gguf_kwargs": {
+    "tensor_data_type": "float16"
+  },
+  "sampling_params": {
+    "temperature": 0.7,
+    "top_p": 0.9,
+    "max_tokens": 2048,
+    "stop": ["User:", "Assistant:"]
+  },
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8000,
+    "allow_credentials": true,
+    "max_concurrent_requests": 100,
+    "max_input_length": 4096,
+    "max_total_tokens": 8192,
+    "return_tokens_as_token_ids": false,
+    "chat_template": "{% for message in messages %}{% if message['role'] == 'user' %}User: {{ message['content'] }}\n{% elif message['role'] == 'assistant' %}Assistant: {{ message['content'] }}\n{% endif %}{% endfor %}Assistant: "
+  },
+  "performance": {
+    "block_size": 16,
+    "num_gpu_blocks": "auto",
+    "num_cpu_blocks": 1024,
+    "sliding_window": null,
+    "use_v2_block_manager": true,
+    "scheduler_policy": "fcfs",
+    "delay_factor": 0.0,
+    "enable_chunked_prefill": true,
+    "enable_prefix_caching": true,
+    "enable_lora": false,
+    "max_lora_rank": 64,
+    "max_cpu_loras": 8,
+    "max_loras": 4
+  },
+  "obsidian": {
+    "integration": {
+      "enable_flowai": true,
+      "position_near_text": true,
+      "auto_hide": false,
+      "theme_adaptation": true,
+      "keyboard_shortcuts": {
+        "toggle": "Ctrl+Shift+F"
+      }
+    }
+  }
+}

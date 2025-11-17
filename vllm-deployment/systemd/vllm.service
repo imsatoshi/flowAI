@@ -1,0 +1,55 @@
+[Unit]
+Description=vLLM Kimi Model Service (Big Mama - 368GB)
+After=network.target nvidia-persistenced.service
+Wants=nvidia-persistenced.service
+
+[Service]
+Type=simple
+User=vllm
+Group=vllm
+WorkingDirectory=/opt/vllm
+Environment=PATH=/opt/vllm/venv/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PYTHONPATH=/opt/vllm/venv/lib/python3.10/site-packages
+Environment=CUDA_VISIBLE_DEVICES=0,1,2,3
+Environment=HF_HOME=/var/lib/vllm/huggingface
+Environment=VLLM_ATTENTION_BACKEND=FLASHINFER
+
+# Security settings
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log/vllm /var/lib/vllm /models
+CapabilityBoundingSet=
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+# Resource limits
+LimitNOFILE=65536
+LimitNPROC=4096
+MemoryMax=512G
+TasksMax=4096
+
+# Restart policy
+Restart=always
+RestartSec=10
+StartLimitInterval=60
+StartLimitBurst=3
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=vllm-kimi
+
+# Health check
+ExecStartPre=/bin/bash -c 'nvidia-smi --query-gpu=count --format=csv,noheader,nounits | grep -q "^[4-9]$"'
+ExecStart=/opt/vllm/venv/bin/python /opt/vllm/deploy-kimi.py deploy --config /etc/vllm/kimi-config.json
+ExecReload=/bin/kill -HUP $MAINPID
+ExecStop=/opt/vllm/venv/bin/python /opt/vllm/deploy-kimi.py stop
+
+# Timeout settings
+TimeoutStartSec=600
+TimeoutStopSec=300
+
+[Install]
+WantedBy=multi-user.target

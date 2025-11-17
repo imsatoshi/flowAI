@@ -17,45 +17,72 @@ export class SymbolDetector {
   }
 
   handleEditorChange(editor: Editor, view: MarkdownView): void {
+    logger.debug('Editor change detected', { isEnabled: this.isEnabled() });
+    if (!this.isEnabled()) return;
+    
     // This is called on every editor change, but we debounce the actual processing
     this.debouncedCheck(editor);
   }
 
   handleKeyup(event: KeyboardEvent, editor: Editor): void {
+    logger.debug('Keyup event', { key: event.key, isEnabled: this.isEnabled() });
+    
+    if (!this.isEnabled()) return;
+    
     // Handle specific key events for more responsive detection
     if (event.key === '@' || event.key === '#') {
+      logger.debug('Trigger key detected', event.key);
       this.checkForSymbol(editor);
     }
   }
 
   private checkForSymbol(editor: Editor): void {
     try {
+      logger.debug('Checking for symbol', { isEnabled: this.isEnabled() });
+      
+      if (!this.isEnabled()) {
+        logger.debug('Symbol detection disabled');
+        return;
+      }
+
       const cursor = editor.getCursor();
+      logger.debug('Current cursor position', cursor);
+      
       const line = editor.getLine(cursor.line);
+      logger.debug('Current line text', { line, cursor });
 
       // Check if we're at the beginning of the line or after whitespace
       const beforeCursor = line.substring(0, cursor.ch);
       const afterCursor = line.substring(cursor.ch);
 
+      logger.debug('Text analysis', { beforeCursor, afterCursor });
+
       // Look for @ or # symbols
       const symbolMatch = beforeCursor.match(/[@#]$/);
+      logger.debug('Symbol match check', { symbolMatch, beforeCursor });
+      
       if (!symbolMatch) return;
 
       const symbol = symbolMatch[0] as '@' | '#';
+      logger.debug('Symbol found', symbol);
 
       // Check if this is a new symbol (not part of an existing word)
-      if (this.isPartOfWord(beforeCursor, symbol)) return;
+      if (this.isPartOfWord(beforeCursor, symbol)) {
+        logger.debug('Symbol is part of word, ignoring');
+        return;
+      }
 
       // Check if we already processed this position
       if (this.lastPosition &&
           this.lastPosition.line === cursor.line &&
           this.lastPosition.ch === cursor.ch) {
+        logger.debug('Same position as last detection, ignoring');
         return;
       }
 
       this.lastPosition = { ...cursor };
 
-      logger.debug('Symbol detected', { symbol, position: cursor });
+      logger.info('Symbol detected - emitting event', { symbol, position: cursor });
       eventBus.emit('symbol-detected', { symbol, position: cursor });
 
     } catch (error) {

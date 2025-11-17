@@ -1,7 +1,6 @@
-import type { AIRequest, DialogContext, StreamOptions } from '@/types';
+import type { AIRequest, DialogContext } from '@/types';
 import { eventBus } from '@/core/EventBus';
 import { logger } from '@/utils/Logger';
-import { ProviderFactory } from '@/providers';
 import type { Editor } from 'obsidian';
 
 export interface StreamRequest {
@@ -22,17 +21,16 @@ export class StreamProcessor {
     try {
       eventBus.emit('stream-started', { request: request.request });
 
-      // Get the appropriate provider
-      const provider = ProviderFactory.createProvider({
-        id: request.request.model,
-        name: request.request.model,
-        type: 'openai', // This should be determined from settings
-        apiKey: '', // This should be retrieved from settings
-        baseUrl: '',
-        models: [],
-        enabled: true,
-        isCustom: false,
-      });
+      // Get the provider from ProviderManager instead of creating manually
+      const providerManager = request.context.providerManager;
+      if (!providerManager) {
+        throw new Error('ProviderManager not available in context');
+      }
+
+      const provider = providerManager.getProvider(request.request.providerId);
+      if (!provider) {
+        throw new Error(`Provider ${request.request.providerId} not found`);
+      }
 
       // Create the stream
       const stream = await provider.createStream(request.request);
@@ -299,7 +297,7 @@ export class StreamProcessor {
   }
 
   private generateStreamId(): string {
-    return `stream_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    return `stream_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
   }
 
   private cleanupStream(streamId: string): void {
