@@ -75,6 +75,23 @@ Assign specific models for different use cases:
 - **Image Generation**: For creating images from text
 - **Image Recognition**: For analyzing uploaded images
 
+## 📚 Documentation
+
+### Core Documentation
+- [INSTALL.md](INSTALL.md) - Installation and setup guide
+- [DESIGN.md](DESIGN.md) - Technical design and architecture
+- [MODAL_SYSTEM.md](MODAL_SYSTEM.md) - Modal system technical documentation
+- [DEVELOPMENT.md](DEVELOPMENT.md) - Developer guide and debugging
+- [CONTRIBUTING.md](CONTRIBUTING.md) - Guidelines for contributors
+
+### AI Agent Reference
+- [AGENTS.md](AGENTS.md) - Reference for AI coding agents
+
+### Historical Documentation
+- [docs/history/CLEANUP.md](docs/history/CLEANUP.md) - Code cleanup history
+- [docs/history/DEVELOPMENT.md](docs/history/DEVELOPMENT.md) - Development process history
+- [docs/history/FINAL.md](docs/history/FINAL.md) - Final summary of development
+
 ## 🛠️ Development
 
 ### Project Structure
