@@ -1,0 +1,381 @@
+/* FlowAI Dialog Styles */
+.flowai-dialog {
+  backdrop-filter: blur(10px);
+  background-color: rgba(var(--background-primary-rgb), 0.95);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
+  font-family: var(--font-interface);
+  overflow: hidden;
+}
+
+.flowai-dialog .modal-container {
+  background: transparent;
+}
+
+.flowai-dialog .modal-bg {
+  background: transparent;
+}
+
+.flowai-dialog .modal-title {
+  background: transparent;
+  border-bottom: 1px solid var(--background-modifier-border);
+  padding: 12px 16px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.flowai-dialog .modal-content {
+  padding: 0;
+  margin: 0;
+}
+
+/* Toolbar */
+.flowai-toolbar {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  background-color: rgba(var(--background-secondary-rgb), 0.5);
+}
+
+.flowai-toolbar-button {
+  background: transparent;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: var(--text-normal);
+}
+
+.flowai-toolbar-button:hover {
+  background-color: var(--background-modifier-hover);
+  border-color: var(--background-modifier-border-hover);
+}
+
+.flowai-toolbar-button:active {
+  transform: translateY(0.5px);
+}
+
+/* Context Tags */
+.flowai-context-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px 16px;
+  min-height: 40px;
+  background-color: rgba(var(--background-secondary-rgb), 0.3);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.flowai-context-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--background-modifier-accent);
+  color: var(--text-on-accent);
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.flowai-tag-remove {
+  cursor: pointer;
+  font-weight: bold;
+  opacity: 0.7;
+  transition: opacity 0.2s ease;
+}
+
+.flowai-tag-remove:hover {
+  opacity: 1;
+}
+
+/* Input Container */
+.flowai-input-container {
+  padding: 16px;
+}
+
+.flowai-textarea {
+  width: 100%;
+  min-height: 80px;
+  max-height: 200px;
+  padding: 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background-color: var(--background-primary);
+  color: var(--text-normal);
+  font-family: var(--font-text);
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+  overflow-y: auto;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.flowai-textarea:focus {
+  outline: none;
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 2px var(--interactive-accent-hover);
+}
+
+.flowai-textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+
+/* Model Selection */
+.flowai-model-container {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  background-color: rgba(var(--background-secondary-rgb), 0.3);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.flowai-model-container label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.flowai-select {
+  background-color: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 13px;
+  color: var(--text-normal);
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.flowai-select:focus {
+  outline: none;
+  border-color: var(--interactive-accent);
+}
+
+/* Button Container */
+.flowai-button-container {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px;
+  background-color: rgba(var(--background-secondary-rgb), 0.5);
+}
+
+.flowai-button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.flowai-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.flowai-button-cancel {
+  background-color: transparent;
+  border: 1px solid var(--background-modifier-border);
+  color: var(--text-normal);
+}
+
+.flowai-button-cancel:hover:not(:disabled) {
+  background-color: var(--background-modifier-hover);
+}
+
+.flowai-button-submit {
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.flowai-button-submit:hover:not(:disabled) {
+  background-color: var(--interactive-accent-hover);
+}
+
+/* Animations */
+@keyframes flowai-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes flowai-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.flowai-dialog.modal-container {
+  animation: flowai-slide-in 0.2s ease-out;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .flowai-dialog {
+    width: 90vw !important;
+    max-width: none !important;
+  }
+
+  .flowai-model-container {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .flowai-button-container {
+    flex-direction: column-reverse;
+  }
+
+  .flowai-button {
+    width: 100%;
+  }
+}
+
+/* Dark Theme Adjustments */
+.theme-dark .flowai-dialog {
+  background-color: rgba(var(--background-primary-rgb), 0.98);
+}
+
+.theme-dark .flowai-toolbar,
+.theme-dark .flowai-context-tags,
+.theme-dark .flowai-model-container,
+.theme-dark .flowai-button-container {
+  background-color: rgba(var(--background-secondary-rgb), 0.3);
+}
+
+/* High Contrast Mode */
+@media (prefers-contrast: high) {
+  .flowai-dialog {
+    border-width: 2px;
+  }
+
+  .flowai-textarea {
+    border-width: 2px;
+  }
+
+  .flowai-button {
+    border-width: 2px;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .flowai-dialog.modal-container {
+    animation: none;
+  }
+
+  .flowai-button,
+  .flowai-toolbar-button,
+  .flowai-textarea,
+  .flowai-select {
+    transition: none;
+  }
+}
+
+/* Focus Indicators */
+.flowai-button:focus,
+.flowai-toolbar-button:focus,
+.flowai-textarea:focus,
+.flowai-select:focus {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+/* Loading States */
+.flowai-button.loading {
+  position: relative;
+  pointer-events: none;
+}
+
+.flowai-button.loading::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 2px solid transparent;
+  border-top: 2px solid currentColor;
+  border-radius: 50%;
+  animation: flowai-spin 1s linear infinite;
+}
+
+@keyframes flowai-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Error States */
+.flowai-textarea.error {
+  border-color: var(--background-modifier-error);
+  box-shadow: 0 0 0 2px var(--background-modifier-error-hover);
+}
+
+.flowai-error-message {
+  color: var(--text-error);
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+/* Success States */
+.flowai-textarea.success {
+  border-color: var(--background-modifier-success);
+  box-shadow: 0 0 0 2px var(--background-modifier-success-hover);
+}
+
+/* Warning States */
+.flowai-textarea.warning {
+  border-color: var(--background-modifier-warning);
+  box-shadow: 0 0 0 2px var(--background-modifier-warning-hover);
+}
+
+/* Tooltip Support */
+.flowai-tooltip {
+  position: absolute;
+  background-color: var(--background-secondary);
+  color: var(--text-normal);
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+  z-index: 1000;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.flowai-tooltip.visible {
+  opacity: 1;
+}
+
+.flowai-tooltip::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 4px solid var(--background-secondary);
+}

@@ -1,0 +1,11 @@
+{
+  "id": "flowai-plugin",
+  "name": "FlowAI",
+  "version": "1.0.0",
+  "minAppVersion": "0.15.0",
+  "description": "AI-enhanced note-taking with symbol-driven interactions. Use @ for text continuation and # for text rewriting.",
+  "author": "FlowAI Team",
+  "authorUrl": "https://github.com/flowai-team",
+  "fundingUrl": "https://github.com/sponsors/flowai-team",
+  "isDesktopOnly": false
+}
