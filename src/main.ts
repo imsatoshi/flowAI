@@ -8,7 +8,7 @@ import { createSecureStorage } from './utils/SecureStorage';
 import { createProviderManager } from './services/ProviderManager';
 import { createStreamProcessor } from './services/StreamProcessor';
 import { createContextManager } from './services/ContextManager';
-import { createFlowAIDialog } from './ui/FlowAIDialog';
+import { createFlowAIDialog, createEnhancedFlowAIDialog } from './ui/FlowAIDialog';
 import { SymbolDetector } from './core/SymbolDetector';
 import { SettingsTab } from './ui/SettingsTab';
 
@@ -236,16 +236,33 @@ export default class FlowAIPlugin extends Plugin {
       
       logger.info('Creating dialog context', context);
 
+      // 根据模式决定是否使用增强对话框
+      let useEnhancedDialog = false;
+      if (trigger === '@' && this.settings.behavior?.enableParagraphContinuation) {
+        useEnhancedDialog = true;
+        logger.info('Using enhanced dialog for paragraph continuation');
+      }
+
       logger.info('Creating FlowAIDialog instance');
-      const dialog = createFlowAIDialog(
-        this.app,
-        this,
-        context,
-        this.settings,
-        this.streamProcessor,
-        this.providerManager,
-        this.contextManager
-      );
+      const dialog = useEnhancedDialog 
+        ? createEnhancedFlowAIDialog(
+            this.app,
+            this,
+            context,
+            this.settings,
+            this.streamProcessor,
+            this.providerManager,
+            this.contextManager
+          )
+        : createFlowAIDialog(
+            this.app,
+            this,
+            context,
+            this.settings,
+            this.streamProcessor,
+            this.providerManager,
+            this.contextManager
+          );
       
       logger.info('Dialog created, calling open()');
       dialog.open();

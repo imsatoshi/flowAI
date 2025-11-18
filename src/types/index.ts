@@ -89,6 +89,8 @@ export interface BehaviorConfig {
   enableLogging: boolean;
   enableSymbolDetection?: boolean;
   symbolDetectionDelay?: number;
+  enableParagraphContinuation?: boolean; // 新增：启用段落续写功能
+  paragraphContextWindow?: number;       // 新增：段落上下文窗口大小
 }
 
 export interface UIConfig {
@@ -320,6 +322,8 @@ export const DEFAULT_SETTINGS: FlowAIPluginSettings = {
     enableLogging: false,
     enableSymbolDetection: true,
     symbolDetectionDelay: 300,
+    enableParagraphContinuation: true,   // 默认启用段落续写
+    paragraphContextWindow: 1000,        // 默认段落上下文窗口
   },
   ui: {
     dialogWidth: 450,

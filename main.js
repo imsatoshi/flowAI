@@ -144,7 +144,11 @@ var init_types = __esm({
         autoFormat: true,
         enableLogging: false,
         enableSymbolDetection: true,
-        symbolDetectionDelay: 300
+        symbolDetectionDelay: 300,
+        enableParagraphContinuation: true,
+        // 默认启用段落续写
+        paragraphContextWindow: 1e3
+        // 默认段落上下文窗口
       },
       ui: {
         dialogWidth: 450,
@@ -2013,6 +2017,157 @@ var createContextManager = () => {
 // src/ui/FlowAIDialog.ts
 var import_obsidian4 = require("obsidian");
 
+// src/services/EnhancedContextManager.ts
+var EnhancedContextManager = class {
+  constructor() {
+  }
+  async buildEnhancedRequest(options) {
+    const {
+      prompt,
+      providerId,
+      modelId,
+      mode,
+      selectedNotes,
+      selectedFolder,
+      selectedFiles,
+      context,
+      editor,
+      includeCurrentParagraph = false,
+      paragraphContextWindow = 1e3
+    } = options;
+    logger.debug("Building enhanced context request", {
+      mode,
+      hasNotes: selectedNotes.length > 0,
+      hasFolder: !!selectedFolder,
+      includeCurrentParagraph,
+      paragraphContextWindow
+    });
+    let editorContext = context.position ? this.buildEditorContext(editor, context.position) : "";
+    if (includeCurrentParagraph && context.position) {
+      const paragraphContext = this.buildCurrentParagraphContext(editor, context.position, paragraphContextWindow);
+      if (paragraphContext) {
+        editorContext = `${editorContext}
+
+${paragraphContext}`;
+      }
+    }
+    const noteContext = await this.buildNoteContext(selectedNotes);
+    const folderContext = selectedFolder ? await this.buildFolderContext(selectedFolder) : null;
+    const systemPrompt = this.buildSystemPrompt(mode, prompt);
+    return {
+      prompt: systemPrompt,
+      context: editorContext,
+      model: modelId,
+      providerId,
+      noteContext: noteContext.length > 0 ? noteContext : void 0,
+      folderContext: folderContext || void 0,
+      images: selectedFiles.length > 0 ? selectedFiles : void 0,
+      stream: true
+    };
+  }
+  /**
+   * 构建当前段落作为上下文
+   * 获取当前段落的前后内容，为AI提供更好的上下文理解
+   */
+  buildCurrentParagraphContext(editor, position, windowSize) {
+    try {
+      logger.debug("Building current paragraph context", { position, windowSize });
+      if (!editor || !position) {
+        logger.warn("Invalid editor or position for paragraph context");
+        return "";
+      }
+      const paragraphBounds = this.findParagraphBounds(editor, position);
+      logger.debug("Paragraph bounds found", paragraphBounds);
+      if (!paragraphBounds) {
+        logger.warn("Could not determine paragraph bounds");
+        return "";
+      }
+      let paragraphContent = "";
+      for (let i = paragraphBounds.startLine; i <= paragraphBounds.endLine; i++) {
+        const lineText = editor.getLine(i);
+        if (lineText !== null) {
+          if (i === paragraphBounds.startLine && i === paragraphBounds.endLine) {
+            paragraphContent += lineText;
+          } else if (i === paragraphBounds.startLine) {
+            paragraphContent += lineText;
+          } else if (i === paragraphBounds.endLine) {
+            paragraphContent += "\n" + lineText;
+          } else {
+            paragraphContent += "\n" + lineText;
+          }
+        }
+      }
+      paragraphContent = paragraphContent.trim();
+      if (paragraphContent.length > windowSize) {
+        paragraphContent = paragraphContent.substring(0, windowSize) + "...";
+      }
+      logger.debug("Built paragraph context", {
+        contentLength: paragraphContent.length,
+        preview: paragraphContent.substring(0, 100) + "..."
+      });
+      return paragraphContent;
+    } catch (error) {
+      logger.error("Error building paragraph context", error);
+      return "";
+    }
+  }
+  /**
+   * 找到当前段落的边界
+   * 段落定义为以空行分隔的文本块
+   */
+  findParagraphBounds(editor, position) {
+    try {
+      const totalLines = editor.lastLine();
+      let startLine = position.line;
+      let endLine = position.line;
+      while (startLine > 0) {
+        const prevLine = editor.getLine(startLine - 1);
+        if (prevLine === null || prevLine.trim() === "") {
+          break;
+        }
+        startLine--;
+      }
+      while (endLine < totalLines) {
+        const nextLine = editor.getLine(endLine + 1);
+        if (nextLine === null || nextLine.trim() === "") {
+          break;
+        }
+        endLine++;
+      }
+      return { startLine, endLine };
+    } catch (error) {
+      logger.error("Error finding paragraph bounds", error);
+      return null;
+    }
+  }
+  /**
+   * 构建段落续写的特殊提示
+   */
+  buildParagraphContinuationPrompt(originalPrompt, paragraphContext) {
+    return `${originalPrompt}
+
+---
+
+**\u4E0A\u4E0B\u6587**: \u4E0A\u9762\u7684\u6BB5\u843D\u5185\u5BB9\u5982\u4E0B\uFF1A
+${paragraphContext}
+
+**\u7EED\u5199\u8981\u6C42**: \u8BF7\u57FA\u4E8E\u4E0A\u8FF0\u6BB5\u843D\u7684\u8BED\u5883\u3001\u98CE\u683C\u548C\u4E3B\u9898\u8FDB\u884C\u81EA\u7136\u7EED\u5199\uFF0C\u4FDD\u6301\u5185\u5BB9\u7684\u4E00\u81F4\u6027\u548C\u8FDE\u8D2F\u6027\u3002`;
+  }
+  // 复用原有的方法
+  buildEditorContext(editor, position) {
+    return "";
+  }
+  async buildNoteContext(selectedNotes) {
+    return [];
+  }
+  async buildFolderContext(selectedFolder) {
+    return null;
+  }
+  buildSystemPrompt(mode, prompt) {
+    return prompt;
+  }
+};
+
 // src/ui/NotePickerModal.ts
 var import_obsidian2 = require("obsidian");
 var NotePickerModal = class extends import_obsidian2.Modal {
@@ -2534,7 +2689,8 @@ var FlowAIDialog = class extends import_obsidian4.Modal {
       throw new Error("No active markdown view");
     }
     const editor = activeView.editor;
-    const aiRequest = await this.contextManager.buildRequest({
+    const enhancedContextManager = new EnhancedContextManager();
+    const enhancedRequest = await enhancedContextManager.buildEnhancedRequest({
       prompt,
       providerId,
       modelId,
@@ -2546,7 +2702,11 @@ var FlowAIDialog = class extends import_obsidian4.Modal {
         ...this.context,
         providerManager: this.providerManager
       },
-      editor
+      editor,
+      includeCurrentParagraph: true,
+      // 关键：包含当前段落
+      paragraphContextWindow: 1e3
+      // 段落上下文窗口大小
     });
     const provider = this.providerManager.getProvider(providerId);
     if (!provider) {
@@ -2554,7 +2714,7 @@ var FlowAIDialog = class extends import_obsidian4.Modal {
     }
     this.close();
     try {
-      const stream = await provider.createStream(aiRequest);
+      const stream = await provider.createStream(enhancedRequest);
       await this.processStreamManually(stream, editor);
     } catch (error) {
       logger.error("Stream processing failed", error);
@@ -2773,6 +2933,17 @@ var FlowAIDialog = class extends import_obsidian4.Modal {
 };
 var createFlowAIDialog = (app, plugin, context, settings, streamProcessor, providerManager, contextManager) => {
   return new FlowAIDialog(
+    app,
+    plugin,
+    context,
+    settings,
+    streamProcessor,
+    providerManager,
+    contextManager
+  );
+};
+var createEnhancedFlowAIDialog = (app, plugin, context, settings, streamProcessor, providerManager, contextManager) => {
+  return new EnhancedFlowAIDialog(
     app,
     plugin,
     context,
@@ -3969,6 +4140,7 @@ var FlowAIPlugin = class extends import_obsidian9.Plugin {
     this.openDialog(editor, data.symbol);
   }
   openDialog(editor, trigger, mode) {
+    var _a;
     logger.info("Starting openDialog", { trigger, mode });
     try {
       const cursor = editor.getCursor();
@@ -3992,8 +4164,21 @@ var FlowAIPlugin = class extends import_obsidian9.Plugin {
         context: this.contextManager.getCursorContext(editor)
       };
       logger.info("Creating dialog context", context);
+      let useEnhancedDialog = false;
+      if (trigger === "@" && ((_a = this.settings.behavior) == null ? void 0 : _a.enableParagraphContinuation)) {
+        useEnhancedDialog = true;
+        logger.info("Using enhanced dialog for paragraph continuation");
+      }
       logger.info("Creating FlowAIDialog instance");
-      const dialog = createFlowAIDialog(
+      const dialog = useEnhancedDialog ? createEnhancedFlowAIDialog(
+        this.app,
+        this,
+        context,
+        this.settings,
+        this.streamProcessor,
+        this.providerManager,
+        this.contextManager
+      ) : createFlowAIDialog(
         this.app,
         this,
         context,

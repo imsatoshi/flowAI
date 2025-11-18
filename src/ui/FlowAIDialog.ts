@@ -5,6 +5,7 @@ import { logger } from '@/utils/Logger';
 import { StreamProcessor } from '@/services/StreamProcessor';
 import { ProviderManager } from '@/services/ProviderManager';
 import { ContextManager } from '@/services/ContextManager';
+import { EnhancedContextManager } from '@/services/EnhancedContextManager';
 import { createNotePickerModal } from './NotePickerModal';
 import { createFolderPickerModal } from './FolderPickerModal';
 
@@ -376,7 +377,11 @@ export class FlowAIDialog extends Modal {
     }
     const editor = activeView.editor;
 
-    const aiRequest = await this.contextManager.buildRequest({
+    // 创建增强的上下文管理器
+    const enhancedContextManager = new EnhancedContextManager();
+    
+    // 构建增强的请求，包含当前段落上下文
+    const enhancedRequest = await enhancedContextManager.buildEnhancedRequest({
       prompt,
       providerId,
       modelId,
@@ -389,6 +394,8 @@ export class FlowAIDialog extends Modal {
         providerManager: this.providerManager,
       },
       editor,
+      includeCurrentParagraph: true, // 关键：包含当前段落
+      paragraphContextWindow: 1000,  // 段落上下文窗口大小
     });
 
     const provider = this.providerManager.getProvider(providerId);
@@ -399,7 +406,7 @@ export class FlowAIDialog extends Modal {
     this.close();
 
     try {
-      const stream = await provider.createStream(aiRequest);
+      const stream = await provider.createStream(enhancedRequest);
       await this.processStreamManually(stream, editor);
     } catch (error) {
       logger.error('Stream processing failed', error);
@@ -693,6 +700,29 @@ export const createFlowAIDialog = (
   contextManager: ContextManager
 ): FlowAIDialog => {
   return new FlowAIDialog(
+    app,
+    plugin,
+    context,
+    settings,
+    streamProcessor,
+    providerManager,
+    contextManager
+  );
+};
+
+/**
+ * 创建增强的FlowAI对话框，支持段落续写功能
+ */
+export const createEnhancedFlowAIDialog = (
+  app: App,
+  plugin: FlowAIPlugin,
+  context: DialogContext,
+  settings: FlowAIPluginSettings,
+  streamProcessor: StreamProcessor,
+  providerManager: ProviderManager,
+  contextManager: ContextManager
+): EnhancedFlowAIDialog => {
+  return new EnhancedFlowAIDialog(
     app,
     plugin,
     context,
