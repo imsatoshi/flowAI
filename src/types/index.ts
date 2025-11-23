@@ -1,199 +1,421 @@
-import type { Editor, EditorPosition, TFile, TFolder, Plugin, Modal } from 'obsidian';
-import type { ProviderManager } from '@/services/ProviderManager';
+import type { EditorPosition, TFile, TFolder } from 'obsidian';
 
-// Core Types
+// Core Settings Interface - FlowAI 2.0
 export interface FlowAIPluginSettings {
   version: string;
+
+  // Trigger configuration
+  trigger: TriggerConfig;
+
+  // Provider configuration
   providers: ProviderConfig[];
+
+  // Model assignment
   modelAssignment: ModelAssignment;
-  prompts: PromptLibrary;
-  shortcuts: ShortcutConfig;
-  behavior: BehaviorConfig;
-  ui: UIConfig;
+
+  // Mode configurations
+  modes: {
+    continue: ContinueConfig;
+    rewrite: RewriteConfig;
+    imageGen: ImageGenConfig;
+    freeChat: FreeChatConfig;
+    vision: VisionConfig;
+  };
+
+  // Context configuration
+  context: {
+    notePicker: NotePickerConfig;
+    folderPicker: FolderPickerConfig;
+  };
+
+  // UI configuration
+  ui: {
+    dialogWidth: number;
+    dialogMaxHeight: number;
+    dialogPosition: 'cursor' | 'center';
+    showModeIcons: boolean;
+  };
+}
+
+export interface TriggerConfig {
+  defaultSymbol: '@';
+  customHotkey: string;
+  contextMenuEnabled: boolean;
+  contextMenuLabel: string;
+  debounceTime: number;
 }
 
 export interface ProviderConfig {
   id: string;
   name: string;
-  type: 'openai' | 'gemini' | 'doubao' | 'kimi' | 'custom';
+  type: ProviderType;
   apiKey: string;
   baseUrl: string;
   models: ModelConfig[];
   enabled: boolean;
   isCustom: boolean;
-  createdAt?: number;
-  updatedAt?: number;
 }
+
+export type ProviderType = 'openai' | 'gemini' | 'claude' | 'doubao' | 'kimi' | 'qwen' | 'custom';
 
 export interface ModelConfig {
   id: string;
   name: string;
-  type: 'text' | 'image' | 'vision' | 'multimodal';
+  type: ModelType;
   contextLength: number;
   supportsImages: boolean;
   supportsStreaming: boolean;
   maxTokens: number;
-  temperature?: number;
-  description?: string;
 }
+
+export type ModelType = 'text' | 'image' | 'vision' | 'multimodal';
 
 export interface ModelAssignment {
-  text: {
-    providerId: string;
-    modelId: string;
-  };
-  image: {
-    providerId: string;
-    modelId: string;
-  };
-  vision: {
-    providerId: string;
-    modelId: string;
-  };
+  text: ModelAssignmentEntry;
+  image: ModelAssignmentEntry;
+  vision: ModelAssignmentEntry;
 }
 
-export interface PromptLibrary {
-  items: PromptItem[];
-  customPrompts: CustomPrompt[];
-}
-
-export interface PromptItem {
-  id: string;
-  name: string;
-  prompt: string;
-  category: 'polish' | 'translate' | 'summarize' | 'custom';
-  hotkey?: string;
-}
-
-export interface CustomPrompt {
-  id: string;
-  name: string;
-  prompt: string;
-  createdAt: number;
-  updatedAt: number;
-}
-
-export interface ShortcutConfig {
-  continueText: string;
-  rewriteText: string;
-  generateImage: string;
-  recognizeImage: string;
-}
-
-export interface BehaviorConfig {
-  autoSave: boolean;
-  streamingBehavior: 'typewriter' | 'chunk';
-  typewriterSpeed: number; // ms per character
-  contextWindow: number;
-  autoFormat: boolean;
-  enableLogging: boolean;
-  enableSymbolDetection?: boolean;
-  symbolDetectionDelay?: number;
-  enableParagraphContinuation?: boolean; // 新增：启用段落续写功能
-  paragraphContextWindow?: number;       // 新增：段落上下文窗口大小
-}
-
-export interface UIConfig {
-  dialogWidth: number;
-  dialogMaxHeight: number;
-  animation: 'fade' | 'slide' | 'none';
-  theme: 'auto' | 'light' | 'dark';
-  showPreview: boolean;
-}
-
-// Provider Types
-export interface AIStreamProvider {
-  createStream(request: AIRequest): Promise<ReadableStream<Uint8Array>>;
-  cancelStream(streamId: string): Promise<void>;
-  getModels(): Promise<ModelInfo[]>;
-  testConnection(): Promise<boolean>;
-}
-
-export interface AIRequest {
-  prompt: string;
-  context: string;
-  model: string;
+export interface ModelAssignmentEntry {
   providerId: string;
+  modelId: string;
+}
+
+export enum DialogMode {
+  CONTINUE = 'continue',
+  REWRITE = 'rewrite',
+  IMAGE_GEN = 'image',
+  FREE_CHAT = 'free',
+  VISION = 'vision'
+}
+
+export interface ContinueConfig {
+  contextLength: number;
+  contextExtractionMode: 'characters' | 'words' | 'paragraphs';
+  defaultPromptTemplate: string;
+  maxOutputLength: number;
+  outputMode: 'stream' | 'complete';
+  autoFormat: boolean;
+  completeParagraph: boolean;
+}
+
+export interface RewriteConfig {
+  defaultPromptTemplate: string;
+  maxOutputLength: number;
+  originalTextColor: string;
+  newTextColor: string;
+  strikethroughOriginal: boolean;
+  acceptButtonText: string;
+  rejectButtonText: string;
+  candidateCount: number;
+}
+
+export interface ImageGenConfig {
+  defaultCount: number;
+  maxCount: number;
+  defaultSize: '256x256' | '512x512' | '1024x1024' | '1792x1024';
+  defaultQuality: 'standard' | 'hd';
+  savePath: string;
+  fileNamePattern: string;
+  insertPosition: 'next-line' | 'cursor' | 'end';
+  insertStyle: 'block' | 'inline';
+  addCaption: boolean;
+}
+
+export interface VisionConfig {
+  defaultPrompt: string;
+  maxImages: number;
+  insertPosition: 'cursor' | 'next-line' | 'end';
+}
+
+export interface FreeChatConfig {
+  outputToEditor: boolean;
+  outputPosition: 'cursor' | 'end' | 'selection';
+  enableNoteContext: boolean;
+  enableFolderContext: boolean;
+  preserveHistory: boolean;
+  maxHistoryLength: number;
+}
+
+export interface NotePickerConfig {
+  triggerSymbol: '@';
+  searchScope: 'all' | 'current-folder' | 'tags';
+  multiSelect: boolean;
+  maxSelections: number;
+  showPreview: boolean;
+  fuzzySearch: boolean;
+  maxContextCharsPerNote?: number;
+  maxTotalContextChars?: number;
+}
+
+export interface FolderPickerConfig {
+  enabled: boolean;
+  maxDepth: number;
+  excludePatterns: string[];
+  maxTotalSize: number;
+  autoSummarize: boolean;
+  maxFileChars?: number;
+}
+
+// AI Request Types
+export interface AIRequest {
+  model: string;
+  messages?: Array<{
+    role: 'system' | 'user' | 'assistant';
+    content: string;
+  }>;
+  prompt?: string;
+  context?: string;
+  systemPrompt?: string;
   temperature?: number;
   maxTokens?: number;
-  images?: File[] | undefined;
+  stream?: boolean;
+  // Context support - using noteContext and folderContext as per provider implementations
+  noteContext?: TFile[];
+  folderContext?: TFolder;
+  images?: File[];
+}
+
+export interface TextGenRequest {
+  model: string;
+  prompt: string;
+  context?: string;
+  systemPrompt?: string;
+  temperature?: number;
+  maxTokens?: number;
+  stream?: boolean;
+}
+
+export interface ImageGenRequest {
+  model: string;
+  prompt: string;
+  n?: number;
+  size?: string;
+  quality?: string;
+}
+
+export interface DialogSubmitData {
+  mode: DialogMode;
+  prompt: string;
+  noteContext?: TFile[];
+  folderContext?: TFolder | undefined;
+  position?: EditorPosition | undefined; // 用于@符号检测的特殊位置
+  options?: Record<string, any>;
+}
+
+export interface ModeExecutionOptions {
+  prompt?: string | undefined;
+  context?: string | undefined;
   noteContext?: TFile[] | undefined;
   folderContext?: TFolder | undefined;
-  stream?: boolean;
+  images?: File[] | undefined;
+  position?: EditorPosition | undefined; // 用于@符号检测的特殊位置
+  signal?: AbortSignal | undefined; // 用于支持中断操作
+  [key: string]: any;
+}
+
+// Provider Interface
+export interface AIProvider {
+  id: string;
+  name: string;
+  type: ProviderType;
+
+  // Text generation
+  generateText(request: TextGenRequest): Promise<string>;
+  streamText(request: TextGenRequest): Promise<ReadableStream<string>>;
+
+  // Image generation
+  generateImages(request: ImageGenRequest): Promise<Blob[]>;
+
+  // Image analysis
+  analyzeImage(image: File, prompt?: string, modelId?: string): Promise<string>;
+
+  // Model management
+  getAvailableModels(type?: ModelType): Promise<ModelInfo[]>;
+  validateConnection(): Promise<boolean>;
 }
 
 export interface ModelInfo {
   id: string;
   name: string;
-  type: 'text' | 'image' | 'vision' | 'multimodal';
+  type: ModelType;
   contextLength: number;
-  supportsImages: boolean;
-  supportsStreaming: boolean;
   maxTokens: number;
+  supportsImages?: boolean;
+  supportsStreaming?: boolean;
 }
 
 // UI Types
 export interface DialogContext {
-  trigger: '@' | '#';
+  trigger: '@' | '#';  // Unified trigger
   position: EditorPosition;
   selectedText?: string | undefined;
-  mode: 'continue' | 'rewrite' | 'generate-image' | 'recognize-image';
+  mode: DialogMode;
   context: string;
-  providerManager?: ProviderManager | undefined;
 }
 
-export interface DialogOptions {
-  width?: number;
-  maxHeight?: number;
-  position?: 'cursor' | 'caret' | 'screen-center';
-  animation?: 'fade' | 'slide' | 'none';
-}
-
-export interface StreamOptions {
-  mode: 'typewriter' | 'chunk';
-  speed?: number;
-  onProgress?: (text: string) => void;
-  onComplete?: (text: string) => void;
-  onError?: (error: Error) => void;
+export interface ModeIndicator {
+  mode: DialogMode;
+  icon: string;
+  label: string;
+  color: string;
+  active: boolean;
 }
 
 // Event Types
 export interface FlowAIEventMap {
-  'symbol-detected': { symbol: '@' | '#'; position: EditorPosition };
+  'symbol-detected': { symbol: '@' | '#'; position: { line: number; ch: number } };
   'dialog-opened': { context: DialogContext };
   'dialog-closed': { context: DialogContext };
-  'request-started': { request: AIRequest };
-  'request-completed': { request: AIRequest; response: string };
-  'request-failed': { request: AIRequest; error: Error };
-  'stream-started': { request: AIRequest };
+  'dialog-submitted': DialogSubmitData;
+  'request-started': { request: TextGenRequest | ImageGenRequest };
+  'request-completed': { request: TextGenRequest | ImageGenRequest; response: string };
+  'request-failed': { request: TextGenRequest | ImageGenRequest; error: Error };
+  'mode-execution-started': { mode: DialogMode; request?: TextGenRequest | ImageGenRequest };
+  'mode-execution-completed': { mode: DialogMode };
+  'mode-execution-error': { mode: DialogMode; error: Error };
+  'stream-started': { request: TextGenRequest };
   'stream-chunk': { chunk: string; total: string };
   'stream-completed': { text: string };
   'stream-error': { error: Error };
   'settings-changed': { settings: FlowAIPluginSettings };
+  'free-chat-response': { prompt: string; response: string };
 }
 
-// Result Types
-export interface AIResult {
-  success: boolean;
-  data?: string;
-  error?: Error;
-  metadata?: {
-    model: string;
-    provider: string;
-    tokensUsed?: number;
-    processingTime?: number;
-  };
-}
+// Default Settings - FlowAI 2.0
+export const DEFAULT_SETTINGS: FlowAIPluginSettings = {
+  version: '2.0.0',
 
-export interface StreamResult {
-  text: string;
-  metadata?: {
-    model: string;
-    provider: string;
-    tokensUsed?: number;
-    processingTime?: number;
-  };
-}
+  trigger: {
+    defaultSymbol: '@',
+    customHotkey: 'Mod+Shift+A',
+    contextMenuEnabled: true,
+    contextMenuLabel: 'FlowAI',
+    debounceTime: 300
+  },
+
+  providers: [
+    {
+      id: 'doubao',
+      name: '豆包',
+      type: 'doubao',
+      apiKey: '',
+      baseUrl: 'https://ark.cn-beijing.volces.com/api/v4',
+      models: [
+        {
+          id: 'doubao-seed-1-6-lite-251015',
+          name: 'Doubao Seed 1.6 Lite (251015)',
+          type: 'text',
+          contextLength: 256000,
+          supportsImages: true,
+          supportsStreaming: true,
+          maxTokens: 32000
+        },
+        {
+          id: 'doubao-seed-1-6-vision-250815',
+          name: 'Doubao Seed 1.6 Vision (250815)',
+          type: 'vision',
+          contextLength: 256000,
+          supportsImages: true,
+          supportsStreaming: true,
+          maxTokens: 32000
+        }
+      ],
+      enabled: true,
+      isCustom: false
+    }
+  ],
+
+  modelAssignment: {
+    text: {
+      providerId: 'doubao',
+      modelId: 'doubao-seed-1-6-lite-251015'
+    },
+    image: {
+      providerId: '',
+      modelId: ''
+    },
+    vision: {
+      providerId: '',
+      modelId: ''
+    }
+  },
+
+  modes: {
+    continue: {
+      contextLength: 2000,
+      contextExtractionMode: 'paragraphs',
+      // 设计稿要求保持连贯与逻辑，这里进一步强调“技术说明体”并显式禁止虚构情节
+      defaultPromptTemplate: '请基于以下上下文，使用中文的技术说明体续写或回答，重点阐述原理、机制、意义或步骤，保持条理清晰、用词专业。严禁虚构剧情或小说化叙事，严禁添加人物对白，只能做客观说明。\n\n{{context}}\n\n请直接继续技术说明：',
+      maxOutputLength: 500,
+      outputMode: 'stream',
+      autoFormat: true,
+      completeParagraph: true
+    },
+    rewrite: {
+      defaultPromptTemplate: '改写以下内容，使其更加清晰、准确、流畅。',
+      maxOutputLength: 500,
+      originalTextColor: '#ff0000',
+      newTextColor: '#00ff00',
+      strikethroughOriginal: true,
+      acceptButtonText: '✓ 接受',
+      rejectButtonText: '✗ 拒绝',
+      candidateCount: 3
+    },
+    imageGen: {
+      defaultCount: 1,
+      maxCount: 4,
+      defaultSize: '1024x1024',
+      defaultQuality: 'standard',
+      savePath: 'assets/flowai-images',
+      fileNamePattern: 'flowai-{timestamp}-{index}.png',
+      insertPosition: 'next-line',
+      insertStyle: 'block',
+      addCaption: true
+    },
+    freeChat: {
+      outputToEditor: true,
+      outputPosition: 'cursor',
+      enableNoteContext: true,
+      enableFolderContext: true,
+      preserveHistory: false,
+      maxHistoryLength: 10
+    },
+    vision: {
+      defaultPrompt: '请描述图片中的关键信息。',
+      maxImages: 2,
+      insertPosition: 'next-line'
+    }
+  },
+
+  context: {
+    notePicker: {
+      triggerSymbol: '@',
+      searchScope: 'all',
+      multiSelect: true,
+      maxSelections: 10,
+      showPreview: true,
+      fuzzySearch: true,
+      maxContextCharsPerNote: 4000,
+      maxTotalContextChars: 20000
+    },
+    folderPicker: {
+      enabled: true,
+      maxDepth: 3,
+      excludePatterns: ['*.excalidraw', '*.canvas'],
+      maxTotalSize: 50000,
+      autoSummarize: true,
+      maxFileChars: 4000
+    }
+  },
+
+  ui: {
+    dialogWidth: 500,
+    dialogMaxHeight: 400,
+    dialogPosition: 'cursor',
+    showModeIcons: true
+  }
+};
 
 // Error Types
 export class FlowAIError extends Error {
@@ -226,110 +448,46 @@ export class ConfigurationError extends FlowAIError {
   }
 }
 
-// Utility Types
-export type DeepPartial<T> = {
-  [P in keyof T]?: T[P] extends object ? DeepPartial<T[P]> : T[P];
-};
-
-export type Nullable<T> = T | null;
-export type Optional<T> = T | undefined;
-
 // Constants
-export const PLUGIN_ID = 'flowai-plugin';
+export const PLUGIN_ID = 'flowai';
 export const PLUGIN_NAME = 'FlowAI';
+export const PLUGIN_VERSION = '2.0.0';
 
-export const DEFAULT_SETTINGS: FlowAIPluginSettings = {
-  version: '1.0.0',
-  providers: [
-    {
-      id: 'openai-default',
-      name: 'OpenAI',
-      type: 'openai',
-      apiKey: '',
-      baseUrl: 'https://api.openai.com/v1',
-      models: [
-        {
-          id: 'gpt-3.5-turbo',
-          name: 'GPT-3.5 Turbo',
-          type: 'text',
-          contextLength: 4096,
-          supportsImages: false,
-          supportsStreaming: true,
-          maxTokens: 2048,
-          description: 'Fast and efficient GPT-3.5 model'
-        },
-        {
-          id: 'gpt-4',
-          name: 'GPT-4',
-          type: 'text',
-          contextLength: 8192,
-          supportsImages: false,
-          supportsStreaming: true,
-          maxTokens: 4096,
-          description: 'Most capable GPT-4 model'
-        }
-      ],
-      enabled: false,
-      isCustom: false,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    },
-    {
-      id: 'doubao-default',
-      name: '豆包 (Doubao)',
-      type: 'doubao',
-      apiKey: '',
-      baseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
-      models: [
-        {
-          id: 'doubao-lite-4k',
-          name: '豆包 Lite 4K',
-          type: 'text',
-          contextLength: 4096,
-          supportsImages: false,
-          supportsStreaming: true,
-          maxTokens: 2048,
-          description: '轻量级豆包模型'
-        }
-      ],
-      enabled: false,
-      isCustom: false,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    }
-  ],
-  modelAssignment: {
-    text: { providerId: '', modelId: '' },
-    image: { providerId: '', modelId: '' },
-    vision: { providerId: '', modelId: '' },
+// Mode Indicators - FlowAI 2.0
+export const MODE_INDICATORS: Record<DialogMode, ModeIndicator> = {
+  [DialogMode.CONTINUE]: {
+    mode: DialogMode.CONTINUE,
+    icon: '✍️',
+    label: '续写',
+    color: '#3b82f6',
+    active: true
   },
-  prompts: {
-    items: [],
-    customPrompts: [],
+  [DialogMode.REWRITE]: {
+    mode: DialogMode.REWRITE,
+    icon: '✏️',
+    label: '改写',
+    color: '#10b981',
+    active: false
   },
-  shortcuts: {
-    continueText: '',
-    rewriteText: '',
-    generateImage: '',
-    recognizeImage: '',
+  [DialogMode.IMAGE_GEN]: {
+    mode: DialogMode.IMAGE_GEN,
+    icon: '🎨',
+    label: '生成图片',
+    color: '#f59e0b',
+    active: false
   },
-  behavior: {
-    autoSave: true,
-    streamingBehavior: 'typewriter',
-    typewriterSpeed: 50,
-    contextWindow: 2000,
-    autoFormat: true,
-    enableLogging: false,
-    enableSymbolDetection: true,
-    symbolDetectionDelay: 300,
-    enableParagraphContinuation: true,   // 默认启用段落续写
-    paragraphContextWindow: 1000,        // 默认段落上下文窗口
+  [DialogMode.FREE_CHAT]: {
+    mode: DialogMode.FREE_CHAT,
+    icon: '💬',
+    label: '自由对话',
+    color: '#8b5cf6',
+    active: false
   },
-  ui: {
-    dialogWidth: 450,
-    dialogMaxHeight: 300,
-    animation: 'fade',
-    theme: 'auto',
-    showPreview: true,
-  },
+  [DialogMode.VISION]: {
+    mode: DialogMode.VISION,
+    icon: '👁️',
+    label: '图像解析',
+    color: '#ec4899',
+    active: false
+  }
 };

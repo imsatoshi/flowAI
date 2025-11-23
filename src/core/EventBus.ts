@@ -15,16 +15,16 @@ export class EventBus implements IEventBus {
   private emitter = new EventEmitter();
 
   on<T extends EventKey>(event: T, callback: EventCallback<T>): () => void {
-    this.emitter.on(event, callback);
+    this.emitter.on(event as string, callback as any);
     return () => this.off(event, callback);
   }
 
   off<T extends EventKey>(event: T, callback: EventCallback<T>): void {
-    this.emitter.off(event, callback);
+    this.emitter.off(event as string, callback as any);
   }
 
   emit<T extends EventKey>(event: T, data: FlowAIEventMap[T]): void {
-    this.emitter.emit(event, data);
+    this.emitter.emit(event as string, data);
   }
 
   once<T extends EventKey>(event: T, callback: EventCallback<T>): () => void {
@@ -37,14 +37,14 @@ export class EventBus implements IEventBus {
 
   removeAllListeners(event?: EventKey): void {
     if (event) {
-      this.emitter.removeAllListeners(event);
+      this.emitter.removeAllListeners(event as string);
     } else {
       this.emitter.removeAllListeners();
     }
   }
 
   listenerCount(event: EventKey): number {
-    return this.emitter.listenerCount(event);
+    return this.emitter.listenerCount(event as string);
   }
 }
 

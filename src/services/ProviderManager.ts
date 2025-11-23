@@ -100,7 +100,7 @@ export class ProviderManager {
   async testAllProviders(): Promise<Record<string, boolean>> {
     const results: Record<string, boolean> = {};
 
-    for (const [providerId, provider] of this.providers) {
+    for (const [providerId, provider] of this.providers.entries()) {
       try {
         results[providerId] = await provider.testConnection();
       } catch (error) {
@@ -131,7 +131,7 @@ export class ProviderManager {
   getAvailableModels(type?: 'text' | 'image' | 'vision'): ModelInfo[] {
     const models: ModelInfo[] = [];
 
-    for (const [providerId, provider] of this.providers) {
+    for (const providerId of this.providers.keys()) {
       const config = this.providerConfigs.get(providerId);
       if (!config) continue;
 

@@ -1,148 +1,116 @@
-import type { TFile, TFolder, Editor } from 'obsidian';
-import type { AIRequest, DialogContext } from '@/types';
 import { logger } from '@/utils/Logger';
+import { ContextManager } from './ContextManager';
+import { Editor } from 'obsidian';
+import type { AIRequest, ParagraphContext } from '@/types';
 
-export interface EnhancedContextOptions {
-  prompt: string;
-  providerId: string;
-  modelId: string;
-  mode: DialogContext['mode'];
-  selectedNotes: string[];
-  selectedFolder: string | null;
-  selectedFiles: File[];
-  context: DialogContext;
-  editor: Editor;
-  includeCurrentParagraph?: boolean; // 新增：是否包含当前段落
-  paragraphContextWindow?: number;   // 新增：段落上下文窗口大小
-}
-
-export class EnhancedContextManager {
-  constructor() {}
-
-  async buildEnhancedRequest(options: EnhancedContextOptions): Promise<AIRequest> {
-    const {
-      prompt,
-      providerId,
-      modelId,
-      mode,
-      selectedNotes,
-      selectedFolder,
-      selectedFiles,
-      context,
-      editor,
-      includeCurrentParagraph = false,
-      paragraphContextWindow = 1000,
-    } = options;
-
-    logger.debug('Building enhanced context request', { 
-      mode, 
-      hasNotes: selectedNotes.length > 0, 
-      hasFolder: !!selectedFolder,
-      includeCurrentParagraph,
-      paragraphContextWindow
-    });
-
-    // 构建基础上下文
-    let editorContext = context.position ? this.buildEditorContext(editor, context.position) : '';
-    
-    // 如果启用了当前段落上下文，增强它
-    if (includeCurrentParagraph && context.position) {
-      const paragraphContext = this.buildCurrentParagraphContext(editor, context.position, paragraphContextWindow);
-      if (paragraphContext) {
-        editorContext = `${editorContext}\n\n${paragraphContext}`;
-      }
-    }
-
-    // 构建其他上下文
-    const noteContext = await this.buildNoteContext(selectedNotes);
-    const folderContext = selectedFolder ? await this.buildFolderContext(selectedFolder) : null;
-    const systemPrompt = this.buildSystemPrompt(mode, prompt);
-
-    return {
-      prompt: systemPrompt,
-      context: editorContext,
-      model: modelId,
-      providerId: providerId,
-      noteContext: noteContext.length > 0 ? noteContext : undefined,
-      folderContext: folderContext || undefined,
-      images: selectedFiles.length > 0 ? selectedFiles : undefined,
-      stream: true,
-    };
-  }
-
+/**
+ * 增强的上下文管理器，专门处理段落续写功能
+ */
+export class EnhancedContextManager extends ContextManager {
+  
   /**
-   * 构建当前段落作为上下文
-   * 获取当前段落的前后内容，为AI提供更好的上下文理解
+   * 构建增强的请求，包含段落上下文
    */
-  private buildCurrentParagraphContext(editor: Editor, position: { line: number; ch: number }, windowSize: number): string {
+  async buildEnhancedRequest(options: {
+    prompt: string;
+    providerId: string;
+    modelId: string;
+    mode: 'continue' | 'rewrite' | 'generate-image' | 'recognize-image';
+    selectedNotes: string[];
+    selectedFolder: string | null;
+    selectedFiles: File[];
+    context: any;
+    editor: Editor;
+    includeCurrentParagraph: boolean;
+    paragraphContextWindow: number;
+  }): Promise<AIRequest> {
     try {
-      logger.debug('Building current paragraph context', { position, windowSize });
+      logger.info('Building enhanced request with paragraph context', {
+        mode: options.mode,
+        includeParagraph: options.includeCurrentParagraph,
+        paragraphWindow: options.paragraphContextWindow
+      });
 
-      if (!editor || !position) {
-        logger.warn('Invalid editor or position for paragraph context');
-        return '';
-      }
+      // 获取基础上下文（从父类）
+      const baseRequest = await this.buildRequest({
+        prompt: options.prompt,
+        providerId: options.providerId,
+        modelId: options.modelId,
+        mode: options.mode,
+        selectedNotes: options.selectedNotes,
+        selectedFolder: options.selectedFolder,
+        selectedFiles: options.selectedFiles,
+        context: options.context,
+      });
 
-      // 找到当前段落的开始和结束
-      const paragraphBounds = this.findParagraphBounds(editor, position);
-      logger.debug('Paragraph bounds found', paragraphBounds);
-
-      if (!paragraphBounds) {
-        logger.warn('Could not determine paragraph bounds');
-        return '';
-      }
-
-      // 获取整个段落的内容
-      let paragraphContent = '';
-      for (let i = paragraphBounds.startLine; i <= paragraphBounds.endLine; i++) {
-        const lineText = editor.getLine(i);
-        if (lineText !== null) {
-          if (i === paragraphBounds.startLine && i === paragraphBounds.endLine) {
-            // 单行段落
-            paragraphContent += lineText;
-          } else if (i === paragraphBounds.startLine) {
-            // 段落开始行
-            paragraphContent += lineText;
-          } else if (i === paragraphBounds.endLine) {
-            // 段落结束行
-            paragraphContent += '\n' + lineText;
+      // 如果启用了段落上下文，添加相关内容
+      if (options.includeCurrentParagraph && options.editor) {
+        const paragraphContext = this.getParagraphContext(options.editor, options.paragraphContextWindow);
+        if (paragraphContext) {
+          if (baseRequest.messages) {
+            baseRequest.messages = this.enhanceMessagesWithParagraph(baseRequest.messages, paragraphContext);
           } else {
-            // 段落中间行
-            paragraphContent += '\n' + lineText;
+            baseRequest.messages = this.enhanceMessagesWithParagraph([], paragraphContext);
           }
+          baseRequest.paragraphContext = paragraphContext; // 保存段落上下文用于调试
         }
       }
 
-      // 清理和格式化
-      paragraphContent = paragraphContent.trim();
-      
-      // 如果内容太长，进行截断
-      if (paragraphContent.length > windowSize) {
-        paragraphContent = paragraphContent.substring(0, windowSize) + '...';
-      }
-
-      logger.debug('Built paragraph context', { 
-        contentLength: paragraphContent.length,
-        preview: paragraphContent.substring(0, 100) + '...'
-      });
-
-      return paragraphContent;
+      return baseRequest;
 
     } catch (error) {
-      logger.error('Error building paragraph context', error);
-      return '';
+      logger.error('Error building enhanced request', error);
+      throw error;
     }
   }
 
   /**
-   * 找到当前段落的边界
-   * 段落定义为以空行分隔的文本块
+   * 获取当前段落上下文
    */
-  private findParagraphBounds(editor: Editor, position: { line: number; ch: number }): { startLine: number; endLine: number } | null {
+  private getParagraphContext(editor: Editor, windowSize: number): ParagraphContext | null {
+    try {
+      const cursor = editor.getCursor();
+      
+      // 查找当前段落的边界
+      const paragraphInfo = this.findParagraphBoundaries(editor, cursor);
+      if (!paragraphInfo) return null;
+
+      // 获取当前段落内容
+      const currentParagraph = this.getParagraphContent(editor, paragraphInfo.startLine, paragraphInfo.endLine);
+      
+      // 获取上下文
+      const beforeContext = this.getContextBefore(editor, paragraphInfo.startLine, windowSize);
+      const afterContext = this.getContextAfter(editor, paragraphInfo.endLine, windowSize);
+
+      logger.debug('Paragraph context extracted', {
+        currentParagraphLength: currentParagraph.length,
+        beforeContextLength: beforeContext.length,
+        afterContextLength: afterContext.length,
+        startLine: paragraphInfo.startLine,
+        endLine: paragraphInfo.endLine
+      });
+
+      return {
+        currentParagraph,
+        beforeContext,
+        afterContext,
+        cursorPosition: cursor
+      };
+
+    } catch (error) {
+      logger.error('Error getting paragraph context', error);
+      return null;
+    }
+  }
+
+  /**
+   * 查找段落边界
+   */
+  private findParagraphBoundaries(editor: Editor, cursor: { line: number; ch: number }): { startLine: number; endLine: number } | null {
     try {
       const totalLines = editor.lastLine();
-      let startLine = position.line;
-      let endLine = position.line;
+      let startLine = cursor.line;
+      let endLine = cursor.line;
 
       // 向前查找段落开始（遇到空行或文件开始）
       while (startLine > 0) {
@@ -165,44 +133,147 @@ export class EnhancedContextManager {
       return { startLine, endLine };
 
     } catch (error) {
-      logger.error('Error finding paragraph bounds', error);
+      logger.error('Error finding paragraph boundaries', error);
       return null;
     }
   }
 
   /**
-   * 构建段落续写的特殊提示
+   * 获取段落内容
    */
-  private buildParagraphContinuationPrompt(originalPrompt: string, paragraphContext: string): string {
-    return `${originalPrompt}
-
----
-
-**上下文**: 上面的段落内容如下：
-${paragraphContext}
-
-**续写要求**: 请基于上述段落的语境、风格和主题进行自然续写，保持内容的一致性和连贯性。`;
+  private getParagraphContent(editor: Editor, startLine: number, endLine: number): string {
+    try {
+      const lines: string[] = [];
+      for (let i = startLine; i <= endLine; i++) {
+        const line = editor.getLine(i);
+        if (line !== null) {
+          lines.push(line);
+        }
+      }
+      return lines.join('\n');
+    } catch (error) {
+      logger.error('Error getting paragraph content', error);
+      return '';
+    }
   }
 
-  // 复用原有的方法
-  private buildEditorContext(editor: Editor, position: { line: number; ch: number }): string {
-    // 这里可以复用原有的buildEditorContext逻辑
-    // 但为了简化，我们先返回空字符串，让主ContextManager处理
-    return '';
+  /**
+   * 获取上下文前内容
+   */
+  private getContextBefore(editor: Editor, startLine: number, windowSize: number): string {
+    try {
+      const lines: string[] = [];
+      let currentLine = startLine - 1;
+      let charCount = 0;
+
+      while (currentLine >= 0 && charCount < windowSize) {
+        const line = editor.getLine(currentLine);
+        if (line !== null) {
+          lines.unshift(line);
+          charCount += line.length;
+        }
+        currentLine--;
+      }
+
+      return lines.join('\n');
+    } catch (error) {
+      logger.error('Error getting before context', error);
+      return '';
+    }
   }
 
-  private async buildNoteContext(selectedNotes: string[]): Promise<TFile[]> {
-    // 复用原有的buildNoteContext逻辑
-    return [];
+  /**
+   * 获取上下文后内容
+   */
+  private getContextAfter(editor: Editor, endLine: number, windowSize: number): string {
+    try {
+      const lines: string[] = [];
+      const totalLines = editor.lastLine();
+      let currentLine = endLine + 1;
+      let charCount = 0;
+
+      while (currentLine <= totalLines && charCount < windowSize) {
+        const line = editor.getLine(currentLine);
+        if (line !== null) {
+          lines.push(line);
+          charCount += line.length;
+        }
+        currentLine++;
+      }
+
+      return lines.join('\n');
+    } catch (error) {
+      logger.error('Error getting after context', error);
+      return '';
+    }
   }
 
-  private async buildFolderContext(selectedFolder: string): Promise<TFolder | null> {
-    // 复用原有的buildFolderContext逻辑
-    return null;
+  /**
+   * 使用段落上下文增强消息
+   */
+  private enhanceMessagesWithParagraph(messages: any[], paragraphContext: any): any[] {
+    try {
+      // 创建系统消息，包含段落上下文信息
+      const systemMessage = {
+        role: 'system',
+        content: this.buildSystemPrompt(paragraphContext)
+      };
+
+      // 将系统消息添加到消息列表开头
+      const enhancedMessages = [systemMessage, ...messages];
+
+      logger.debug('Messages enhanced with paragraph context', {
+        originalMessageCount: messages.length,
+        enhancedMessageCount: enhancedMessages.length,
+        systemPromptLength: systemMessage.content.length
+      });
+
+      return enhancedMessages;
+
+    } catch (error) {
+      logger.error('Error enhancing messages with paragraph context', error);
+      return messages; // 回退到原始消息
+    }
   }
 
-  private buildSystemPrompt(mode: DialogContext['mode'], prompt: string): string {
-    // 复用原有的buildSystemPrompt逻辑
-    return prompt;
+  /**
+   * 构建系统提示词
+   */
+  private buildSystemPrompt(paragraphContext: any): string {
+    try {
+      const { currentParagraph, beforeContext, afterContext } = paragraphContext;
+
+      return `你是一个智能写作助手，专门用于段落续写和文本完善。
+
+当前段落上下文：
+${currentParagraph}
+
+前上下文：
+${beforeContext}
+
+后上下文：
+${afterContext}
+
+任务要求：
+1. 请根据提供的上下文信息，续写当前段落
+2. 保持与原文风格一致
+3. 确保语义连贯
+4. 如果当前段落已经完整，可以添加相关内容或总结
+5. 只生成续写内容，不要重复原文
+
+请续写当前段落：`;
+
+    } catch (error) {
+      logger.error('Error building system prompt', error);
+      return '你是一个智能写作助手，请根据上下文续写段落。';
+    }
+  }
+
+  /**
+   * 清理资源
+   */
+  override cleanup(): void {
+    logger.debug('EnhancedContextManager cleanup');
+    // 清理任何临时资源
   }
 }

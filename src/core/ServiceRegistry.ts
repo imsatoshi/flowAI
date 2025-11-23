@@ -1,4 +1,4 @@
-import type { Constructor } from '@/types';
+import type { Constructor } from '@/types/common';
 
 export interface ServiceDescriptor {
   token: string | symbol;

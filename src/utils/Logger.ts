@@ -30,7 +30,7 @@ export class Logger {
     return level >= this.config.level;
   }
 
-  private formatMessage(level: string, message: string, ...args: unknown[]): string {
+  private formatMessage(level: string, message: string, ..._args: unknown[]): string {
     const timestamp = new Date().toISOString();
     const prefix = `[${timestamp}] [${this.config.prefix}] [${level}]`;
     return `${prefix} ${message}`;

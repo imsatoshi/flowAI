@@ -5,6 +5,15 @@ import 'jest';
 global.window = window;
 global.document = document;
 
+// Ensure FormData/File are available in the Node test runtime
+if (typeof global.FormData === 'undefined' && typeof window.FormData !== 'undefined') {
+  global.FormData = window.FormData;
+}
+
+if (typeof global.File === 'undefined' && typeof window.File !== 'undefined') {
+  global.File = window.File;
+}
+
 // Mock Electron APIs
 Object.defineProperty(window, 'require', {
   value: jest.fn(() => ({

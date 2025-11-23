@@ -1,7 +1,6 @@
 import { App, Modal, Setting, Notice } from 'obsidian';
 import type { ProviderConfig, ModelConfig } from '@/types';
 import { ProviderFactory } from '@/providers';
-import { createSecureStorage } from '@/utils/SecureStorage';
 import type FlowAIPlugin from '@/main';
 import { createModelManagerModal } from './ModelManagerModal';
 
@@ -9,11 +8,10 @@ export class EditProviderModal extends Modal {
   private plugin: FlowAIPlugin;
   private provider: ProviderConfig;
   private providerName: string;
-  private providerType: 'openai' | 'gemini' | 'doubao' | 'kimi' | 'custom';
+  private providerType: 'openai' | 'gemini' | 'doubao' | 'kimi' | 'qwen' | 'custom';
   private baseUrl: string;
   private apiKey: string;
   private enabled: boolean;
-  private secureStorage = createSecureStorage();
 
   constructor(app: App, plugin: FlowAIPlugin, provider: ProviderConfig) {
     super(app);
@@ -53,6 +51,7 @@ export class EditProviderModal extends Modal {
         .addOption('gemini', 'Google Gemini')
         .addOption('doubao', '豆包 (Doubao)')
         .addOption('kimi', 'Kimi (Moonshot)')
+        .addOption('qwen', '通义千问 (Qwen)')
         .addOption('custom', '自定义 API')
         .setValue(this.providerType)
         .setDisabled(true)); // 禁用类型更改
@@ -171,8 +170,10 @@ export class EditProviderModal extends Modal {
         return 'https://api.openai.com/v1';
       case 'gemini':
         return 'https://generativelanguage.googleapis.com/v1';
+      case 'qwen':
+        return 'https://dashscope.aliyuncs.com/api/v1';
       case 'doubao':
-        return 'https://ark.cn-beijing.volces.com/api/v3';
+        return 'https://ark.cn-beijing.volces.com/api/v4';
       case 'kimi':
         return 'https://api.moonshot.cn/v1';
       case 'custom':
@@ -195,11 +196,18 @@ export class EditProviderModal extends Modal {
 
     try {
       // 使用当前配置进行测试
+      const providerWithKey = await this.plugin.getConfigurationManager().getProviderWithApiKey(this.provider.id);
+      const resolvedApiKey = this.apiKey || providerWithKey?.apiKey;
+
+      if (!resolvedApiKey) {
+        new Notice('请先配置 API 密钥', 3000);
+        return;
+      }
       const testConfig: ProviderConfig = {
         ...this.provider,
         name: this.providerName,
         baseUrl: this.baseUrl,
-        apiKey: this.apiKey || await this.secureStorage.retrieve(`provider_${this.provider.id}_api_key`) || this.provider.apiKey,
+        apiKey: resolvedApiKey,
         enabled: this.enabled,
       };
 
@@ -251,11 +259,6 @@ export class EditProviderModal extends Modal {
 
       // 更新提供商
       await this.plugin.getConfigurationManager().updateProvider(this.provider.id, updates);
-
-      // 如果提供了新的API密钥，安全存储它
-      if (this.apiKey) {
-        await this.secureStorage.store(`provider_${this.provider.id}_api_key`, this.apiKey);
-      }
 
       new Notice('服务商更新成功！', 2000);
       this.close();

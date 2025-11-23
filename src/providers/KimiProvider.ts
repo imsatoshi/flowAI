@@ -1,4 +1,5 @@
-import type { AIRequest, ModelInfo, ProviderConfig } from '@/types';
+import type { AIRequest, ModelInfo, ProviderConfig, TextGenRequest } from '@/types';
+import { Buffer } from 'buffer';
 import { BaseAIProvider } from './AIStreamProvider';
 import { ProviderError } from '@/types';
 
@@ -10,7 +11,7 @@ export class KimiProvider extends BaseAIProvider {
     this.baseUrl = config.baseUrl || 'https://api.moonshot.cn/v1';
   }
 
-  async createStream(request: AIRequest): Promise<ReadableStream<Uint8Array>> {
+  override async createStream(request: AIRequest): Promise<ReadableStream<Uint8Array>> {
     try {
       const response = await fetch(`${this.baseUrl}/chat/completions`, {
         method: 'POST',
@@ -42,11 +43,68 @@ export class KimiProvider extends BaseAIProvider {
     }
   }
 
-  async cancelStream(streamId: string): Promise<void> {
+  override async streamText(request: TextGenRequest): Promise<ReadableStream<string>> {
+    try {
+      const aiRequest: AIRequest = {
+        ...request,
+        stream: true,
+        temperature: request.temperature ?? 0.7
+      };
+
+      const rawStream = await this.createStream(aiRequest);
+      return this.parseSSEStream(rawStream);
+    } catch (error) {
+      throw this.handleError(error);
+    }
+  }
+
+  override async cancelStream(_streamId: string): Promise<void> {
     return Promise.resolve();
   }
 
-  async getModels(): Promise<ModelInfo[]> {
+  override async generateText(request: TextGenRequest): Promise<string> {
+    try {
+      const aiRequest: AIRequest = {
+        ...request,
+        stream: false,
+        temperature: request.temperature ?? 0.7
+      };
+
+      const response = await fetch(`${this.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: this.buildHeaders(),
+        body: JSON.stringify({
+          model: aiRequest.model,
+          messages: this.buildMessages(aiRequest),
+          stream: false,
+          temperature: aiRequest.temperature,
+          max_tokens: aiRequest.maxTokens
+        })
+      });
+
+      if (!response.ok) {
+        throw new ProviderError(
+          `Kimi API error: ${response.status} ${response.statusText}`,
+          'kimi',
+          response.status
+        );
+      }
+
+      const data = await response.json();
+      const content = data.choices?.[0]?.message?.content;
+      if (typeof content === 'string') {
+        return content.trim();
+      }
+      if (Array.isArray(content)) {
+        return content.map((chunk: any) => chunk?.text ?? '').join('').trim();
+      }
+      return '';
+    } catch (error) {
+      throw this.handleError(error);
+    }
+  }
+
+  override async getModels(): Promise<ModelInfo[]> {
     try {
       // Try to fetch models from the API first
       const response = await fetch(`${this.baseUrl}/models`, {
@@ -83,20 +141,14 @@ export class KimiProvider extends BaseAIProvider {
         name: 'Kimi K2 Turbo 预览版',
         type: 'text',
         contextLength: 128000,
-        supportsImages: false,
-        supportsStreaming: true,
-        maxTokens: 4000,
-        description: 'Kimi 最新 Turbo 模型，128K上下文，性能优异'
+        maxTokens: 4000
       },
       {
         id: 'kimi-latest',
         name: 'Kimi 最新版',
         type: 'text',
         contextLength: 128000,
-        supportsImages: false,
-        supportsStreaming: true,
-        maxTokens: 4000,
-        description: 'Kimi 最新版本，自动指向最新模型'
+        maxTokens: 4000
       },
       // 原有的 Moonshot 模型（向后兼容）
       {
@@ -104,35 +156,26 @@ export class KimiProvider extends BaseAIProvider {
         name: 'Moonshot V1 8K',
         type: 'text',
         contextLength: 8000,
-        supportsImages: false,
-        supportsStreaming: true,
-        maxTokens: 2000,
-        description: 'Moonshot V1 8K 模型'
+        maxTokens: 2000
       },
       {
         id: 'moonshot-v1-32k',
         name: 'Moonshot V1 32K',
         type: 'text',
         contextLength: 32000,
-        supportsImages: false,
-        supportsStreaming: true,
-        maxTokens: 4000,
-        description: 'Moonshot V1 32K 模型'
+        maxTokens: 4000
       },
       {
         id: 'moonshot-v1-128k',
         name: 'Moonshot V1 128K',
         type: 'text',
         contextLength: 128000,
-        supportsImages: false,
-        supportsStreaming: true,
-        maxTokens: 4000,
-        description: 'Moonshot V1 128K 模型'
+        maxTokens: 4000
       },
     ];
   }
 
-  async testConnection(): Promise<boolean> {
+  override async testConnection(): Promise<boolean> {
     try {
       const response = await fetch(`${this.baseUrl}/chat/completions`, {
         method: 'POST',
@@ -154,31 +197,57 @@ export class KimiProvider extends BaseAIProvider {
 
     messages.push({
       role: 'system',
-      content: '你是Kimi，一个由Moonshot AI训练的大语言模型。',
+      content: '你是Kimi，一个由Moonshot AI训练的叙事续写助手。上下文里若出现问题、标题或技术词条，也应视为故事的一部分，绝不要解释概念或改写主题，只沿着原文视角继续。',
     });
 
-    if (request.noteContext && request.noteContext.length > 0) {
-      const noteContent = request.noteContext
-        .map(note => `笔记: ${note.basename}\n${note}`)
-        .join('\n\n');
-      messages.push({
-        role: 'system',
-        content: `参考上下文：\n${noteContent}`,
-      });
-    }
-
-    if (request.folderContext) {
-      messages.push({
-        role: 'system',
-        content: `知识库内容：${request.folderContext.path}`,
-      });
-    }
+    const contextBlock = request.context?.trim()
+      ? `以下是已经写好的内容，请保持原有视角、语气与细节，只衔接其后继续写作，避免总结或重新叙述：\n${request.context.trim()}`
+      : '';
 
     messages.push({
       role: 'user',
-      content: request.prompt,
+      content: contextBlock
+        ? `${contextBlock}\n\n${request.prompt || '请继续上述内容。'}`
+        : request.prompt || '请继续上述内容。',
     });
 
     return messages;
+  }
+
+  override async analyzeImage(image: File, prompt?: string, modelId?: string): Promise<string> {
+    const arrayBuffer = await image.arrayBuffer();
+    const base64 = Buffer.from(arrayBuffer).toString('base64');
+    const model = modelId || 'kimi-vision';
+
+    const response = await fetch(`${this.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: this.buildHeaders(),
+      body: JSON.stringify({
+        model,
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: prompt || '请分析这张图片。' },
+              {
+                type: 'image_url',
+                image_url: { url: `data:${image.type || 'image/png'};base64,${base64}` }
+              }
+            ]
+          }
+        ]
+      })
+    });
+
+    if (!response.ok) {
+      throw new ProviderError(
+        `Kimi vision API error: ${response.status} ${response.statusText}`,
+        'kimi',
+        response.status
+      );
+    }
+
+    const data = await response.json();
+    return data.choices?.[0]?.message?.content?.trim() || '';
   }
 }

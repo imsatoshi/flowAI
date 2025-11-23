@@ -13,6 +13,7 @@ export interface IConfigurationManager {
   removeProvider(providerId: string): Promise<void>;
   testProvider(providerId: string): Promise<boolean>;
   resetToDefaults(): Promise<void>;
+  setSettings(settings: FlowAIPluginSettings): void;
 }
 
 export class ConfigurationManager implements IConfigurationManager {
@@ -109,8 +110,7 @@ export class ConfigurationManager implements IConfigurationManager {
       ...this.settings.providers[providerIndex],
       ...updates,
       id: providerId, // Ensure ID doesn't change
-      updatedAt: Date.now(),
-    };
+    } as ProviderConfig;
 
     await this.saveSettings();
     logger.info('Provider updated', { providerId, updates });
@@ -165,6 +165,10 @@ export class ConfigurationManager implements IConfigurationManager {
     this.settings = { ...DEFAULT_SETTINGS };
     await this.saveSettings();
     logger.info('Settings reset to defaults');
+  }
+
+  setSettings(settings: FlowAIPluginSettings): void {
+    this.settings = { ...settings };
   }
 
   private async saveSettings(): Promise<void> {

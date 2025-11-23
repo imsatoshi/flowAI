@@ -1,4 +1,4 @@
-import type { AIRequest, ModelInfo, ProviderConfig } from '@/types';
+import type { AIRequest, ImageGenRequest, ModelInfo, ProviderConfig, TextGenRequest } from '@/types';
 import { BaseAIProvider } from './AIStreamProvider';
 import { ProviderError } from '@/types';
 
@@ -25,7 +25,7 @@ export class OpenAIProvider extends BaseAIProvider {
     this.baseUrl = config.baseUrl || 'https://api.openai.com/v1';
   }
 
-  async createStream(request: AIRequest): Promise<ReadableStream<Uint8Array>> {
+  override async createStream(request: AIRequest): Promise<ReadableStream<Uint8Array>> {
     try {
       const response = await fetch(`${this.baseUrl}/chat/completions`, {
         method: 'POST',
@@ -57,13 +57,99 @@ export class OpenAIProvider extends BaseAIProvider {
     }
   }
 
-  async cancelStream(streamId: string): Promise<void> {
+  override async generateText(request: TextGenRequest): Promise<string> {
+    try {
+      const response = await fetch(`${this.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: this.buildHeaders(),
+        body: JSON.stringify({
+          model: request.model,
+          messages: [
+            { role: 'system', content: request.systemPrompt || 'You are a helpful assistant.' },
+            { role: 'user', content: request.context ? `${request.context}\n\n${request.prompt}` : request.prompt }
+          ],
+          max_tokens: request.maxTokens,
+          temperature: request.temperature || 0.7,
+          stream: false
+        }),
+      });
+
+      if (!response.ok) {
+        throw new ProviderError(
+          `OpenAI API error: ${response.status} ${response.statusText}`,
+          'openai',
+          response.status,
+        );
+      }
+
+      const data = await response.json();
+      return data.choices?.[0]?.message?.content || '';
+    } catch (error) {
+      throw this.handleError(error);
+    }
+  }
+
+  override async streamText(request: TextGenRequest): Promise<ReadableStream<string>> {
+    const stream = await this.createStream({
+      model: request.model,
+      messages: [
+        { role: 'system', content: request.systemPrompt || 'You are a helpful assistant.' },
+        { role: 'user', content: request.context ? `${request.context}\n\n${request.prompt}` : request.prompt }
+      ],
+      max_tokens: request.maxTokens,
+      temperature: request.temperature || 0.7
+    });
+
+    return this.parseSSEStream(stream);
+  }
+
+  override async generateImages(request: ImageGenRequest): Promise<Blob[]> {
+    try {
+      const response = await fetch(`${this.baseUrl}/images/generations`, {
+        method: 'POST',
+        headers: this.buildHeaders(),
+        body: JSON.stringify({
+          prompt: request.prompt,
+          n: request.n ?? 1,
+          size: request.size ?? '1024x1024',
+          quality: request.quality ?? 'standard',
+          response_format: 'b64_json'
+        })
+      });
+
+      if (!response.ok) {
+        throw new ProviderError(
+          `OpenAI image API error: ${response.status} ${response.statusText}`,
+          'openai',
+          response.status
+        );
+      }
+
+      const data = await response.json();
+      const items = data.data || [];
+
+      return Promise.all(items.map(async (item: any) => {
+        if (item.b64_json) {
+          return this.base64ToBlob(item.b64_json);
+        }
+        if (item.url) {
+          const fetched = await fetch(item.url);
+          return await fetched.blob();
+        }
+        throw new Error('未收到有效的图片数据');
+      }));
+    } catch (error) {
+      throw this.handleError(error);
+    }
+  }
+
+  override async cancelStream(streamId: string): Promise<void> {
     // OpenAI doesn't support stream cancellation via API
     // The stream will be closed by the browser when the reader is cancelled
     return Promise.resolve();
   }
 
-  async getModels(): Promise<ModelInfo[]> {
+  override async getModels(): Promise<ModelInfo[]> {
     try {
       const response = await fetch(`${this.baseUrl}/models`, {
         headers: this.buildHeaders(),
@@ -96,7 +182,7 @@ export class OpenAIProvider extends BaseAIProvider {
     }
   }
 
-  async testConnection(): Promise<boolean> {
+  override async testConnection(): Promise<boolean> {
     try {
       const response = await fetch(`${this.baseUrl}/models`, {
         headers: this.buildHeaders(),
@@ -178,5 +264,53 @@ export class OpenAIProvider extends BaseAIProvider {
     if (modelId.includes('gpt-4')) return 2048;
     if (modelId.includes('gpt-3.5-turbo')) return 2048;
     return 2048;
+  }
+
+  override async analyzeImage(image: File, prompt?: string, modelId?: string): Promise<string> {
+    try {
+      const arrayBuffer = await image.arrayBuffer();
+      const base64 = Buffer.from(arrayBuffer).toString('base64');
+      const model = modelId || 'gpt-4o-mini';
+
+      const response = await fetch(`${this.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: this.buildHeaders(),
+        body: JSON.stringify({
+          model,
+          messages: [
+            {
+              role: 'user',
+              content: [
+                { type: 'text', text: prompt || '请分析这张图片。' },
+                {
+                  type: 'image_url',
+                  image_url: {
+                    url: `data:${image.type || 'image/png'};base64,${base64}`
+                  }
+                }
+              ]
+            }
+          ]
+        })
+      });
+
+      if (!response.ok) {
+        throw new ProviderError(
+          `OpenAI vision API error: ${response.status} ${response.statusText}`,
+          'openai',
+          response.status
+        );
+      }
+
+      const data = await response.json();
+      return data.choices?.[0]?.message?.content?.trim() || '';
+    } catch (error) {
+      throw this.handleError(error);
+    }
+  }
+
+  private base64ToBlob(data: string): Blob {
+    const buffer = Buffer.from(data, 'base64');
+    return new Blob([buffer], { type: 'image/png' });
   }
 }

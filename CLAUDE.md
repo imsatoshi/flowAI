@@ -2,144 +2,172 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project Overview
+## Project Status
 
-FlowAI is an AI-enhanced note-taking plugin for Obsidian that implements symbol-driven AI interactions. This is currently a design specification document (not yet implemented code).
+FlowAI is an AI-enhanced note-taking plugin for Obsidian implementing symbol-driven AI interactions. The codebase is **substantially implemented** but currently has **TypeScript compilation errors** that prevent building.
 
-## Key Architecture Patterns
+## Common Development Commands
 
-### 1. Symbol-Driven Interaction Pattern
-- `@` symbol triggers text continuation
-- `#` symbol triggers text rewriting
-- Real-time symbol detection via keyboard event listeners
-- Context-aware dialog positioning at cursor location
-
-### 2. Provider Adapter Pattern
-- Unified interface for multiple AI providers (OpenAI, Gemini, Doubao, Kimi)
-- Extensible architecture for custom API providers
-- Model assignment system for different use cases (text, image, vision)
-
-### 3. Stream Processing Engine
-- Server-Sent Events (SSE) for real-time AI response streaming
-- Typewriter effect with configurable character insertion speed (30-100ms)
-- Fallback mechanisms for provider failures
-
-### 4. Context Management System
-- Note file selection via `[[note]]` syntax
-- Folder-based knowledge base integration
-- Context window management with intelligent truncation
-
-## Core Module Structure
-
-```
-FlowAIPlugin/
-├── core/
-│   ├── FlowAIEventManager.ts      # Symbol detection & keyboard events
-│   ├── DialogManager.ts           # Floating dialog lifecycle
-│   ├── StreamManager.ts           # SSE stream handling
-│   └── ProviderManager.ts         # AI provider adapters
-├── ui/
-│   ├── FlowAIDialog.ts            # Main dialog component
-│   ├── NotePicker.ts              # Note selection interface
-│   └── components/                # Reusable UI components
-├── providers/
-│   ├── OpenAIAdapter.ts
-│   ├── GeminiAdapter.ts
-│   ├── DoubaoAdapter.ts
-│   ├── KimiAdapter.ts
-│   └── CustomAPIAdapter.ts
-├── types/
-│   ├── interfaces.ts              # Core TypeScript interfaces
-│   └── configs.ts                 # Configuration types
-└── utils/
-    ├── secureStorage.ts           # Encrypted API key storage
-    ├── contentProcessor.ts        # Text processing utilities
-    └── contextBuilder.ts          # Context assembly logic
+### Build and Development
+```bash
+npm run dev              # Development mode with hot reload (esbuild)
+npm run build            # Production build
+npm run build:dev        # Development build
+npm run type-check       # TypeScript type checking (currently shows 50+ errors)
 ```
 
-## Key Technical Interfaces
+### Code Quality
+```bash
+npm run lint             # ESLint code linting (needs TypeScript parser fix)
+npm run lint:fix         # Auto-fix linting issues
+npm run format           # Prettier code formatting
+npm run format:check     # Check formatting without changes
+```
 
-### AI Request Structure
+### Testing
+```bash
+npm run test             # Run Jest tests
+npm run test:watch       # Run tests in watch mode
+npm run test:coverage    # Generate coverage report
+```
+
+### Run Single Test
+```bash
+npm test -- ConfigurationManager.test.ts  # Run specific test file
+npm test -- --testNamePattern="should emit event"  # Run tests matching pattern
+```
+
+## High-Level Architecture
+
+### Core Module Pattern
+The plugin uses a **dependency injection pattern** with service factories:
+
 ```typescript
-interface AIRequest {
-  prompt: string;
-  context: string;
-  model: string;
-  temperature?: number;
-  maxTokens?: number;
-  images?: File[];
-  noteContext?: TFile[];
-  folderContext?: TFolder;
-}
+// main.ts - Service initialization
+this.configManager = createConfigurationManager(this.app, this);
+this.providerManager = createProviderManager(this.configManager);
+this.streamProcessor = createStreamProcessor(this.providerManager);
+this.contextManager = createContextManager(this.app, this.configManager);
 ```
 
-### Provider Configuration
+### Event-Driven Architecture
+**EventBus** (`src/core/EventBus.ts`) provides loose coupling between components:
+- Symbol detection events (`symbol-detected`, `symbol-cleared`)
+- Provider events (`provider-added`, `provider-removed`)
+- Stream events (`stream-start`, `stream-chunk`, `stream-end`, `stream-error`)
+- Dialog events (`dialog-show`, `dialog-hide`)
+
+### Provider Adapter Pattern
+All AI providers extend **BaseProvider** (`src/providers/BaseProvider.ts`) and implement:
+- `generateStream(request: AIRequest): Promise<ReadableStream>`
+- `getModels(): Promise<ModelConfig[]>`
+- Provider-specific error handling and rate limiting
+
+### Symbol Detection System
+**SymbolDetector** (`src/core/SymbolDetector.ts`) implements:
+- Debounced keyboard event listening (300ms)
+- `@` trigger for text continuation
+- `#` trigger for text rewriting
+- Context-aware dialog positioning
+
+### Stream Processing Engine
+**StreamProcessor** (`src/services/StreamProcessor.ts`) handles:
+- Server-Sent Events (SSE) parsing
+- Typewriter effect with configurable speed (30-100ms)
+- Multi-provider fallback logic
+- Error recovery and retry mechanisms
+
+## Critical Issues to Address
+
+### 1. TypeScript Compilation Errors
+The project has **50+ TypeScript errors** primarily due to:
+- Strict mode settings (`exactOptionalPropertyTypes: true`)
+- Missing `override` modifiers on inherited methods
+- Interface mismatches in provider configurations
+- Private property access issues
+
+**Fix priority**: Run `npm run type-check` and fix all errors before building.
+
+### 2. ESLint Configuration
+Current `.eslintrc.js` uses JavaScript parser instead of TypeScript:
+```javascript
+// Current (incorrect)
+parser: 'espree'
+
+// Should be
+parser: '@typescript-eslint/parser'
+extends: ['@typescript-eslint/recommended']
+```
+
+### 3. Build Output Issues
+- No compiled JavaScript files in `dist/` directory
+- Only TypeScript build info files present
+- Need to fix TypeScript errors first, then rebuild
+
+## Key Technical Patterns
+
+### Service Registration Pattern
 ```typescript
-interface ProviderConfig {
-  id: string;
-  name: string;
-  type: 'openai' | 'gemini' | 'doubao' | 'kimi' | 'custom';
-  apiKey: string;
-  baseUrl: string;
-  models: ModelConfig[];
-  enabled: boolean;
-}
+// ServiceRegistry provides typed service access
+const services = {
+  configManager: createConfigurationManager(app, plugin),
+  providerManager: createProviderManager(configManager),
+  // ... other services
+};
 ```
 
-## Development Commands
+### Context Assembly
+```typescript
+// ContextManager assembles note and folder context
+const context = await this.contextManager.buildContext({
+  noteContext: selectedNotes,
+  folderContext: selectedFolder,
+  imageContext: uploadedImages
+});
+```
 
-Since this is currently a design specification, there are no build/test commands yet. When implementing:
+### Secure Storage Pattern
+```typescript
+// SecureStorage handles API key encryption
+const secureStorage = createSecureStorage(app);
+await secureStorage.setProviderConfig(providerId, config);
+const config = await secureStorage.getProviderConfig(providerId);
+```
 
-1. **TypeScript Compilation**: `tsc` or `npm run build`
-2. **Obsidian Plugin Development**: Use `npm run dev` for hot reload
-3. **Testing**: Implement unit tests for provider adapters and stream processing
-4. **Linting**: Configure ESLint for TypeScript/Obsidian APIs
+## Development Workflow
 
-## Security Considerations
+1. **Fix TypeScript errors first**: Run `npm run type-check` and resolve all issues
+2. **Update ESLint config**: Switch to TypeScript parser and rules
+3. **Test changes**: Use `npm run test:watch` during development
+4. **Build verification**: Ensure `npm run build` produces valid output
+5. **Format code**: Always run `npm run format` before committing
 
-- API keys must be encrypted using Electron's `safeStorage` API
-- Implement proper CORS handling for different AI providers
-- Validate and sanitize user inputs before sending to AI providers
-- Implement rate limiting and request queuing
+## Testing Strategy
 
-## UI/UX Design Principles
+- **Unit tests** for core services (ConfigurationManager, EventBus, SymbolDetector)
+- **Provider tests** for each AI adapter with mocked responses
+- **Integration tests** for stream processing and context assembly
+- **UI tests** for dialog interactions and symbol detection
 
-- **In-context design**: Dialogs appear at cursor position without disrupting flow
-- **Glass-morphism styling**: `backdrop-filter: blur(10px)` with transparency
-- **Responsive layout**: Auto-resizing textarea with smooth animations
-- **Keyboard navigation**: `Ctrl+Enter` to submit, `Escape` to cancel
+## Architecture Differences from Specification
 
-## Provider Integration Notes
+The implemented architecture differs from the original specification in several ways:
 
-- Each provider adapter must implement the `AIStreamProvider` interface
-- Handle provider-specific error responses and rate limits
-- Implement fallback logic when primary provider fails
-- Support both streaming and non-streaming response modes
+1. **Service Factory Pattern**: Uses factory functions instead of direct class instantiation
+2. **EventBus Centralization**: Single event bus instead of multiple event managers
+3. **Enhanced Context System**: More sophisticated context assembly than originally specified
+4. **Stream Processing**: Implemented with better error handling and fallback logic
 
-## Configuration Management
+## Performance Considerations
 
-- Settings stored in Obsidian's plugin data system
-- Encrypted storage for sensitive data (API keys)
-- Support for custom provider configurations
-- Model assignment per use case (text/image/vision)
+- **Debounced symbol detection**: 300ms delay to prevent excessive triggers
+- **Virtual context loading**: Large folders are processed incrementally
+- **Stream backpressure**: Proper handling of fast AI responses
+- **Memory cleanup**: Event listener removal and stream abortion on plugin unload
 
-## Performance Optimizations
+## Security Implementation
 
-- Debounce symbol detection (300ms) to prevent duplicate triggers
-- Implement virtual scrolling for large context selections
-- Cache provider models list to reduce API calls
-- Use Web Workers for heavy text processing tasks
-
-## Error Handling Strategy
-
-- Graceful degradation when AI providers are unavailable
-- User-friendly error messages with retry options
-- Logging system for debugging provider issues
-- Fallback to alternative providers on failure
-
-## Testing Considerations
-
-- Mock AI provider responses for unit tests
-- Test symbol detection across different editor states
-- Validate stream processing with various response formats
-- Test context assembly with nested folder structures
+- **API key encryption**: Uses Electron's `safeStorage` API
+- **CORS handling**: Proper origin validation for different providers
+- **Input sanitization**: User inputs are validated before sending to providers
+- **Rate limiting**: Built into provider adapters with configurable limits

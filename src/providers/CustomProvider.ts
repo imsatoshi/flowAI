@@ -10,7 +10,7 @@ export class CustomProvider extends BaseAIProvider {
     this.baseUrl = config.baseUrl || 'https://api.example.com/v1';
   }
 
-  async createStream(request: AIRequest): Promise<ReadableStream<Uint8Array>> {
+  override async createStream(request: AIRequest): Promise<ReadableStream<Uint8Array>> {
     try {
       const response = await fetch(`${this.baseUrl}/chat/completions`, {
         method: 'POST',
@@ -42,11 +42,11 @@ export class CustomProvider extends BaseAIProvider {
     }
   }
 
-  async cancelStream(streamId: string): Promise<void> {
+  override async cancelStream(_streamId: string): Promise<void> {
     return Promise.resolve();
   }
 
-  async getModels(): Promise<ModelConfig[]> {
+  override async getModels(): Promise<ModelConfig[]> {
     // For custom providers, return a default set of models that can be customized
     return [
       {
@@ -56,13 +56,12 @@ export class CustomProvider extends BaseAIProvider {
         contextLength: 8000,
         supportsImages: false,
         supportsStreaming: true,
-        maxTokens: 2000,
-        description: 'Custom API model'
+        maxTokens: 2000
       }
     ];
   }
 
-  async testConnection(): Promise<boolean> {
+  override async testConnection(): Promise<boolean> {
     try {
       // Simple test - try to fetch models or make a minimal request
       const response = await fetch(`${this.baseUrl}/models`, {
@@ -103,29 +102,14 @@ export class CustomProvider extends BaseAIProvider {
       });
     }
 
-    // Add note context if available
-    if (request.noteContext && request.noteContext.length > 0) {
-      const noteContent = request.noteContext
-        .map(note => `Note: ${note.basename}\n${note}`)
-        .join('\n\n');
-      messages.push({
-        role: 'system',
-        content: `Reference context:\n${noteContent}`,
-      });
-    }
+    // Add the main user prompt, preferring explicit context if available
+    const userContent = request.context
+      ? `${request.context}\n\n${request.prompt}`
+      : request.prompt;
 
-    // Add folder context if available
-    if (request.folderContext) {
-      messages.push({
-        role: 'system',
-        content: `Knowledge base: ${request.folderContext.path}`,
-      });
-    }
-
-    // Add the main user prompt
     messages.push({
       role: 'user',
-      content: request.prompt,
+      content: userContent,
     });
 
     return messages;

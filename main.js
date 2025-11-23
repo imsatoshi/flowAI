@@ -39,10 +39,137 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
 // src/types/index.ts
-var FlowAIError, ProviderError, PLUGIN_ID, PLUGIN_NAME, DEFAULT_SETTINGS;
+var DEFAULT_SETTINGS, FlowAIError, ProviderError, PLUGIN_ID, PLUGIN_NAME, MODE_INDICATORS;
 var init_types = __esm({
   "src/types/index.ts"() {
     "use strict";
+    DEFAULT_SETTINGS = {
+      version: "2.0.0",
+      trigger: {
+        defaultSymbol: "@",
+        customHotkey: "Mod+Shift+A",
+        contextMenuEnabled: true,
+        contextMenuLabel: "FlowAI",
+        debounceTime: 300
+      },
+      providers: [
+        {
+          id: "doubao",
+          name: "\u8C46\u5305",
+          type: "doubao",
+          apiKey: "",
+          baseUrl: "https://ark.cn-beijing.volces.com/api/v4",
+          models: [
+            {
+              id: "doubao-seed-1-6-lite-251015",
+              name: "Doubao Seed 1.6 Lite (251015)",
+              type: "text",
+              contextLength: 256e3,
+              supportsImages: true,
+              supportsStreaming: true,
+              maxTokens: 32e3
+            },
+            {
+              id: "doubao-seed-1-6-vision-250815",
+              name: "Doubao Seed 1.6 Vision (250815)",
+              type: "vision",
+              contextLength: 256e3,
+              supportsImages: true,
+              supportsStreaming: true,
+              maxTokens: 32e3
+            }
+          ],
+          enabled: true,
+          isCustom: false
+        }
+      ],
+      modelAssignment: {
+        text: {
+          providerId: "doubao",
+          modelId: "doubao-seed-1-6-lite-251015"
+        },
+        image: {
+          providerId: "",
+          modelId: ""
+        },
+        vision: {
+          providerId: "",
+          modelId: ""
+        }
+      },
+      modes: {
+        continue: {
+          contextLength: 2e3,
+          contextExtractionMode: "paragraphs",
+          // 设计稿要求保持连贯与逻辑，这里进一步强调“技术说明体”并显式禁止虚构情节
+          defaultPromptTemplate: "\u8BF7\u57FA\u4E8E\u4EE5\u4E0B\u4E0A\u4E0B\u6587\uFF0C\u4F7F\u7528\u4E2D\u6587\u7684\u6280\u672F\u8BF4\u660E\u4F53\u7EED\u5199\u6216\u56DE\u7B54\uFF0C\u91CD\u70B9\u9610\u8FF0\u539F\u7406\u3001\u673A\u5236\u3001\u610F\u4E49\u6216\u6B65\u9AA4\uFF0C\u4FDD\u6301\u6761\u7406\u6E05\u6670\u3001\u7528\u8BCD\u4E13\u4E1A\u3002\u4E25\u7981\u865A\u6784\u5267\u60C5\u6216\u5C0F\u8BF4\u5316\u53D9\u4E8B\uFF0C\u4E25\u7981\u6DFB\u52A0\u4EBA\u7269\u5BF9\u767D\uFF0C\u53EA\u80FD\u505A\u5BA2\u89C2\u8BF4\u660E\u3002\n\n{{context}}\n\n\u8BF7\u76F4\u63A5\u7EE7\u7EED\u6280\u672F\u8BF4\u660E\uFF1A",
+          maxOutputLength: 500,
+          outputMode: "stream",
+          autoFormat: true,
+          completeParagraph: true
+        },
+        rewrite: {
+          defaultPromptTemplate: "\u6539\u5199\u4EE5\u4E0B\u5185\u5BB9\uFF0C\u4F7F\u5176\u66F4\u52A0\u6E05\u6670\u3001\u51C6\u786E\u3001\u6D41\u7545\u3002",
+          maxOutputLength: 500,
+          originalTextColor: "#ff0000",
+          newTextColor: "#00ff00",
+          strikethroughOriginal: true,
+          acceptButtonText: "\u2713 \u63A5\u53D7",
+          rejectButtonText: "\u2717 \u62D2\u7EDD",
+          candidateCount: 3
+        },
+        imageGen: {
+          defaultCount: 1,
+          maxCount: 4,
+          defaultSize: "1024x1024",
+          defaultQuality: "standard",
+          savePath: "assets/flowai-images",
+          fileNamePattern: "flowai-{timestamp}-{index}.png",
+          insertPosition: "next-line",
+          insertStyle: "block",
+          addCaption: true
+        },
+        freeChat: {
+          outputToEditor: true,
+          outputPosition: "cursor",
+          enableNoteContext: true,
+          enableFolderContext: true,
+          preserveHistory: false,
+          maxHistoryLength: 10
+        },
+        vision: {
+          defaultPrompt: "\u8BF7\u63CF\u8FF0\u56FE\u7247\u4E2D\u7684\u5173\u952E\u4FE1\u606F\u3002",
+          maxImages: 2,
+          insertPosition: "next-line"
+        }
+      },
+      context: {
+        notePicker: {
+          triggerSymbol: "@",
+          searchScope: "all",
+          multiSelect: true,
+          maxSelections: 10,
+          showPreview: true,
+          fuzzySearch: true,
+          maxContextCharsPerNote: 4e3,
+          maxTotalContextChars: 2e4
+        },
+        folderPicker: {
+          enabled: true,
+          maxDepth: 3,
+          excludePatterns: ["*.excalidraw", "*.canvas"],
+          maxTotalSize: 5e4,
+          autoSummarize: true,
+          maxFileChars: 4e3
+        }
+      },
+      ui: {
+        dialogWidth: 500,
+        dialogMaxHeight: 400,
+        dialogPosition: "cursor",
+        showModeIcons: true
+      }
+    };
     FlowAIError = class extends Error {
       constructor(message, code, details) {
         super(message);
@@ -59,105 +186,123 @@ var init_types = __esm({
         this.name = "ProviderError";
       }
     };
-    PLUGIN_ID = "flowai-plugin";
+    PLUGIN_ID = "flowai";
     PLUGIN_NAME = "FlowAI";
-    DEFAULT_SETTINGS = {
-      version: "1.0.0",
-      providers: [
-        {
-          id: "openai-default",
-          name: "OpenAI",
-          type: "openai",
-          apiKey: "",
-          baseUrl: "https://api.openai.com/v1",
-          models: [
-            {
-              id: "gpt-3.5-turbo",
-              name: "GPT-3.5 Turbo",
-              type: "text",
-              contextLength: 4096,
-              supportsImages: false,
-              supportsStreaming: true,
-              maxTokens: 2048,
-              description: "Fast and efficient GPT-3.5 model"
-            },
-            {
-              id: "gpt-4",
-              name: "GPT-4",
-              type: "text",
-              contextLength: 8192,
-              supportsImages: false,
-              supportsStreaming: true,
-              maxTokens: 4096,
-              description: "Most capable GPT-4 model"
-            }
-          ],
-          enabled: false,
-          isCustom: false,
-          createdAt: Date.now(),
-          updatedAt: Date.now()
-        },
-        {
-          id: "doubao-default",
-          name: "\u8C46\u5305 (Doubao)",
-          type: "doubao",
-          apiKey: "",
-          baseUrl: "https://ark.cn-beijing.volces.com/api/v3",
-          models: [
-            {
-              id: "doubao-lite-4k",
-              name: "\u8C46\u5305 Lite 4K",
-              type: "text",
-              contextLength: 4096,
-              supportsImages: false,
-              supportsStreaming: true,
-              maxTokens: 2048,
-              description: "\u8F7B\u91CF\u7EA7\u8C46\u5305\u6A21\u578B"
-            }
-          ],
-          enabled: false,
-          isCustom: false,
-          createdAt: Date.now(),
-          updatedAt: Date.now()
-        }
-      ],
-      modelAssignment: {
-        text: { providerId: "", modelId: "" },
-        image: { providerId: "", modelId: "" },
-        vision: { providerId: "", modelId: "" }
+    MODE_INDICATORS = {
+      ["continue" /* CONTINUE */]: {
+        mode: "continue" /* CONTINUE */,
+        icon: "\u270D\uFE0F",
+        label: "\u7EED\u5199",
+        color: "#3b82f6",
+        active: true
       },
-      prompts: {
-        items: [],
-        customPrompts: []
+      ["rewrite" /* REWRITE */]: {
+        mode: "rewrite" /* REWRITE */,
+        icon: "\u270F\uFE0F",
+        label: "\u6539\u5199",
+        color: "#10b981",
+        active: false
       },
-      shortcuts: {
-        continueText: "",
-        rewriteText: "",
-        generateImage: "",
-        recognizeImage: ""
+      ["image" /* IMAGE_GEN */]: {
+        mode: "image" /* IMAGE_GEN */,
+        icon: "\u{1F3A8}",
+        label: "\u751F\u6210\u56FE\u7247",
+        color: "#f59e0b",
+        active: false
       },
-      behavior: {
-        autoSave: true,
-        streamingBehavior: "typewriter",
-        typewriterSpeed: 50,
-        contextWindow: 2e3,
-        autoFormat: true,
-        enableLogging: false,
-        enableSymbolDetection: true,
-        symbolDetectionDelay: 300,
-        enableParagraphContinuation: true,
-        // 默认启用段落续写
-        paragraphContextWindow: 1e3
-        // 默认段落上下文窗口
+      ["free" /* FREE_CHAT */]: {
+        mode: "free" /* FREE_CHAT */,
+        icon: "\u{1F4AC}",
+        label: "\u81EA\u7531\u5BF9\u8BDD",
+        color: "#8b5cf6",
+        active: false
       },
-      ui: {
-        dialogWidth: 450,
-        dialogMaxHeight: 300,
-        animation: "fade",
-        theme: "auto",
-        showPreview: true
+      ["vision" /* VISION */]: {
+        mode: "vision" /* VISION */,
+        icon: "\u{1F441}\uFE0F",
+        label: "\u56FE\u50CF\u89E3\u6790",
+        color: "#ec4899",
+        active: false
       }
     };
+  }
+});
+
+// src/utils/Logger.ts
+var Logger, logger;
+var init_Logger = __esm({
+  "src/utils/Logger.ts"() {
+    "use strict";
+    Logger = class {
+      constructor(config = {}) {
+        var _a, _b, _c, _d;
+        this.config = {
+          level: (_a = config.level) != null ? _a : 2 /* INFO */,
+          prefix: (_b = config.prefix) != null ? _b : "FlowAI",
+          enableConsole: (_c = config.enableConsole) != null ? _c : true,
+          enableFile: (_d = config.enableFile) != null ? _d : false
+        };
+      }
+      shouldLog(level) {
+        return level >= this.config.level;
+      }
+      formatMessage(level, message, ..._args) {
+        const timestamp = (/* @__PURE__ */ new Date()).toISOString();
+        const prefix = `[${timestamp}] [${this.config.prefix}] [${level}]`;
+        return `${prefix} ${message}`;
+      }
+      log(level, levelName, message, ...args) {
+        if (!this.shouldLog(level)) return;
+        const formattedMessage = this.formatMessage(levelName, message, ...args);
+        if (this.config.enableConsole) {
+          switch (level) {
+            case 0 /* TRACE */:
+            case 1 /* DEBUG */:
+              console.debug(formattedMessage, ...args);
+              break;
+            case 2 /* INFO */:
+              console.info(formattedMessage, ...args);
+              break;
+            case 3 /* WARN */:
+              console.warn(formattedMessage, ...args);
+              break;
+            case 4 /* ERROR */:
+              console.error(formattedMessage, ...args);
+              break;
+          }
+        }
+        if (this.config.enableFile) {
+        }
+      }
+      trace(message, ...args) {
+        this.log(0 /* TRACE */, "TRACE", message, ...args);
+      }
+      debug(message, ...args) {
+        this.log(1 /* DEBUG */, "DEBUG", message, ...args);
+      }
+      info(message, ...args) {
+        this.log(2 /* INFO */, "INFO", message, ...args);
+      }
+      warn(message, ...args) {
+        this.log(3 /* WARN */, "WARN", message, ...args);
+      }
+      error(message, error, ...args) {
+        const errorMessage = error instanceof Error ? `${message}: ${error.message}` : message;
+        this.log(4 /* ERROR */, "ERROR", errorMessage, error, ...args);
+      }
+      setLevel(level) {
+        this.config.level = level;
+      }
+      getLevel() {
+        return this.config.level;
+      }
+    };
+    logger = new Logger({
+      level: 2 /* INFO */,
+      prefix: "FlowAI",
+      enableConsole: true,
+      enableFile: false
+    });
   }
 });
 
@@ -332,6 +477,19 @@ var init_AIStreamProvider = __esm({
       constructor(config) {
         this.config = config;
       }
+      // Default implementations for text and image generation
+      async generateText(_request) {
+        throw new Error("generateText not implemented for this provider");
+      }
+      async streamText(_request) {
+        throw new Error("streamText not implemented for this provider");
+      }
+      async generateImages(_request) {
+        throw new Error("generateImages not implemented for this provider");
+      }
+      async analyzeImage(_image, _prompt, _modelId) {
+        throw new Error("analyzeImage not implemented for this provider");
+      }
       buildHeaders() {
         return {
           "Content-Type": "application/json",
@@ -446,6 +604,89 @@ var init_OpenAIProvider = __esm({
           throw this.handleError(error);
         }
       }
+      async generateText(request) {
+        var _a, _b, _c;
+        try {
+          const response = await fetch(`${this.baseUrl}/chat/completions`, {
+            method: "POST",
+            headers: this.buildHeaders(),
+            body: JSON.stringify({
+              model: request.model,
+              messages: [
+                { role: "system", content: request.systemPrompt || "You are a helpful assistant." },
+                { role: "user", content: request.context ? `${request.context}
+
+${request.prompt}` : request.prompt }
+              ],
+              max_tokens: request.maxTokens,
+              temperature: request.temperature || 0.7,
+              stream: false
+            })
+          });
+          if (!response.ok) {
+            throw new ProviderError(
+              `OpenAI API error: ${response.status} ${response.statusText}`,
+              "openai",
+              response.status
+            );
+          }
+          const data = await response.json();
+          return ((_c = (_b = (_a = data.choices) == null ? void 0 : _a[0]) == null ? void 0 : _b.message) == null ? void 0 : _c.content) || "";
+        } catch (error) {
+          throw this.handleError(error);
+        }
+      }
+      async streamText(request) {
+        const stream = await this.createStream({
+          model: request.model,
+          messages: [
+            { role: "system", content: request.systemPrompt || "You are a helpful assistant." },
+            { role: "user", content: request.context ? `${request.context}
+
+${request.prompt}` : request.prompt }
+          ],
+          max_tokens: request.maxTokens,
+          temperature: request.temperature || 0.7
+        });
+        return this.parseSSEStream(stream);
+      }
+      async generateImages(request) {
+        var _a, _b, _c;
+        try {
+          const response = await fetch(`${this.baseUrl}/images/generations`, {
+            method: "POST",
+            headers: this.buildHeaders(),
+            body: JSON.stringify({
+              prompt: request.prompt,
+              n: (_a = request.n) != null ? _a : 1,
+              size: (_b = request.size) != null ? _b : "1024x1024",
+              quality: (_c = request.quality) != null ? _c : "standard",
+              response_format: "b64_json"
+            })
+          });
+          if (!response.ok) {
+            throw new ProviderError(
+              `OpenAI image API error: ${response.status} ${response.statusText}`,
+              "openai",
+              response.status
+            );
+          }
+          const data = await response.json();
+          const items = data.data || [];
+          return Promise.all(items.map(async (item) => {
+            if (item.b64_json) {
+              return this.base64ToBlob(item.b64_json);
+            }
+            if (item.url) {
+              const fetched = await fetch(item.url);
+              return await fetched.blob();
+            }
+            throw new Error("\u672A\u6536\u5230\u6709\u6548\u7684\u56FE\u7247\u6570\u636E");
+          }));
+        } catch (error) {
+          throw this.handleError(error);
+        }
+      }
       async cancelStream(streamId) {
         return Promise.resolve();
       }
@@ -546,35 +787,149 @@ ${noteContent}`
         if (modelId.includes("gpt-3.5-turbo")) return 2048;
         return 2048;
       }
+      async analyzeImage(image, prompt, modelId) {
+        var _a, _b, _c, _d;
+        try {
+          const arrayBuffer = await image.arrayBuffer();
+          const base64 = Buffer.from(arrayBuffer).toString("base64");
+          const model = modelId || "gpt-4o-mini";
+          const response = await fetch(`${this.baseUrl}/chat/completions`, {
+            method: "POST",
+            headers: this.buildHeaders(),
+            body: JSON.stringify({
+              model,
+              messages: [
+                {
+                  role: "user",
+                  content: [
+                    { type: "text", text: prompt || "\u8BF7\u5206\u6790\u8FD9\u5F20\u56FE\u7247\u3002" },
+                    {
+                      type: "image_url",
+                      image_url: {
+                        url: `data:${image.type || "image/png"};base64,${base64}`
+                      }
+                    }
+                  ]
+                }
+              ]
+            })
+          });
+          if (!response.ok) {
+            throw new ProviderError(
+              `OpenAI vision API error: ${response.status} ${response.statusText}`,
+              "openai",
+              response.status
+            );
+          }
+          const data = await response.json();
+          return ((_d = (_c = (_b = (_a = data.choices) == null ? void 0 : _a[0]) == null ? void 0 : _b.message) == null ? void 0 : _c.content) == null ? void 0 : _d.trim()) || "";
+        } catch (error) {
+          throw this.handleError(error);
+        }
+      }
+      base64ToBlob(data) {
+        const buffer = Buffer.from(data, "base64");
+        return new Blob([buffer], { type: "image/png" });
+      }
     };
   }
 });
 
 // src/providers/DoubaoProvider.ts
-var DoubaoProvider;
+var import_buffer, import_https, import_url, DEFAULT_DOUBAO_BASE, DOUBAO_CHAT_PATH, DEFAULT_DOUBAO_MODEL_ID, DOUBAO_MODEL_PRESETS, DoubaoProvider;
 var init_DoubaoProvider = __esm({
   "src/providers/DoubaoProvider.ts"() {
     "use strict";
     init_AIStreamProvider();
     init_types();
+    init_Logger();
+    import_buffer = require("buffer");
+    import_https = __toESM(require("https"));
+    import_url = require("url");
+    DEFAULT_DOUBAO_BASE = "https://ark.cn-beijing.volces.com/api/v4";
+    DOUBAO_CHAT_PATH = "/chat/completions";
+    DEFAULT_DOUBAO_MODEL_ID = "doubao-seed-1-6-lite-251015";
+    DOUBAO_MODEL_PRESETS = [
+      {
+        id: "doubao-seed-1-6-lite-251015",
+        name: "Doubao Seed 1.6 Lite (251015)",
+        type: "text",
+        contextLength: 256e3,
+        maxTokens: 32e3
+      },
+      {
+        id: "doubao-seed-1-6-251015",
+        name: "Doubao Seed 1.6 (251015)",
+        type: "text",
+        contextLength: 256e3,
+        maxTokens: 32e3
+      },
+      {
+        id: "doubao-seed-1-6-flash-250828",
+        name: "Doubao Seed 1.6 Flash (250828)",
+        type: "text",
+        contextLength: 256e3,
+        maxTokens: 32e3
+      },
+      {
+        id: "doubao-seed-code-preview-251028",
+        name: "Doubao Seed Code Preview (251028)",
+        type: "text",
+        contextLength: 256e3,
+        maxTokens: 32e3
+      },
+      {
+        id: "doubao-seed-translation-250915",
+        name: "Doubao Seed Translation (250915)",
+        type: "text",
+        contextLength: 4e3,
+        maxTokens: 3e3
+      },
+      {
+        id: "deepseek-v3-1-terminus",
+        name: "DeepSeek V3.1 Terminus",
+        type: "text",
+        contextLength: 128e3,
+        maxTokens: 32e3
+      },
+      {
+        id: "deepseek-v3-1-250821",
+        name: "DeepSeek V3.1 (250821)",
+        type: "text",
+        contextLength: 128e3,
+        maxTokens: 32e3
+      },
+      {
+        id: "kimi-k2-250905",
+        name: "Kimi K2 (250905)",
+        type: "text",
+        contextLength: 256e3,
+        maxTokens: 32e3
+      },
+      {
+        id: "doubao-seed-1-6-vision-250815",
+        name: "Doubao Seed 1.6 Vision (250815)",
+        type: "vision",
+        contextLength: 256e3,
+        maxTokens: 32e3
+      }
+    ];
     DoubaoProvider = class extends BaseAIProvider {
       constructor(config) {
         super(config);
-        this.baseUrl = config.baseUrl || "https://ark.cn-beijing.volces.com/api/v3";
+        this.baseUrl = this.normalizeBaseUrl(config.baseUrl || DEFAULT_DOUBAO_BASE);
+        this.chatEndpoints = this.buildEndpointPriorityList();
       }
       async createStream(request) {
         var _a;
         try {
-          const response = await fetch(`${this.baseUrl}/chat/completions`, {
-            method: "POST",
-            headers: this.buildHeaders(),
-            body: JSON.stringify({
-              model: request.model,
-              messages: this.buildMessages(request),
-              stream: true,
-              temperature: (_a = request.temperature) != null ? _a : 0.7,
-              max_tokens: request.maxTokens
-            })
+          const messages = await this.buildMessages(request);
+          const response = await this.postChat({
+            model: request.model,
+            messages,
+            stream: true,
+            temperature: (_a = request.temperature) != null ? _a : 0.7,
+            max_tokens: request.maxTokens
           });
           if (!response.ok) {
             throw new ProviderError(
@@ -591,107 +946,216 @@ var init_DoubaoProvider = __esm({
           throw this.handleError(error);
         }
       }
-      async cancelStream(streamId) {
+      async streamText(request) {
+        var _a;
+        try {
+          const aiRequest = {
+            ...request,
+            stream: true,
+            temperature: (_a = request.temperature) != null ? _a : 0.7
+          };
+          const rawStream = await this.createStream(aiRequest);
+          return this.parseSSEStream(rawStream);
+        } catch (error) {
+          throw this.handleError(error);
+        }
+      }
+      async cancelStream(_streamId) {
         return Promise.resolve();
       }
       async getModels() {
-        return [
-          {
-            id: "doubao-pro-32k",
-            name: "Doubao Pro 32K",
-            type: "text",
-            contextLength: 32e3,
-            supportsImages: false,
-            supportsStreaming: true,
-            maxTokens: 4e3
-          },
-          {
-            id: "doubao-pro-128k",
-            name: "Doubao Pro 128K",
-            type: "text",
-            contextLength: 128e3,
-            supportsImages: false,
-            supportsStreaming: true,
-            maxTokens: 4e3
-          },
-          {
-            id: "doubao-vision",
-            name: "Doubao Vision",
-            type: "vision",
-            contextLength: 8e3,
-            supportsImages: true,
-            supportsStreaming: true,
-            maxTokens: 2e3
-          }
-        ];
+        return DOUBAO_MODEL_PRESETS;
       }
       async testConnection() {
+        var _a, _b;
         try {
-          const response = await fetch(`${this.baseUrl}/chat/completions`, {
-            method: "POST",
-            headers: this.buildHeaders(),
-            body: JSON.stringify({
-              model: "doubao-pro-32k",
-              messages: [{ role: "user", content: "Hello" }],
-              max_tokens: 1
-            })
+          const testModel = ((_b = (_a = this.config.models) == null ? void 0 : _a[0]) == null ? void 0 : _b.id) || DEFAULT_DOUBAO_MODEL_ID;
+          const response = await this.postChat({
+            model: testModel,
+            messages: [{ role: "user", content: "ping" }],
+            stream: false,
+            max_tokens: 1
           });
           return response.ok;
-        } catch (e) {
+        } catch (error) {
+          logger.error("Doubao test connection failed", error);
           return false;
         }
       }
-      buildMessages(request) {
+      async analyzeImage(image, prompt, modelId) {
+        const analysisModel = modelId || "doubao-seed-1-6-vision-250815";
+        const formData = new FormData();
+        formData.append("image", image);
+        formData.append("prompt", prompt || "\u8BF7\u63CF\u8FF0\u56FE\u7247\u5185\u5BB9\u3002");
+        formData.append("model", analysisModel);
+        const response = await fetch(`${this.baseUrl}/images/analyze`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${this.config.apiKey}`
+          },
+          body: formData
+        });
+        if (!response.ok) {
+          throw new ProviderError(
+            `Doubao vision API error: ${response.status} ${response.statusText}`,
+            "doubao",
+            response.status
+          );
+        }
+        const data = await response.json();
+        return data.result || data.description || "";
+      }
+      async buildMessages(request) {
+        var _a;
         const messages = [];
         messages.push({
           role: "system",
-          content: "\u4F60\u662F\u4E00\u4E2A\u4E13\u4E1A\u7684\u5199\u4F5C\u52A9\u624B\uFF0C\u5E2E\u52A9\u7528\u6237\u6539\u8FDB\u548C\u6269\u5C55\u7B14\u8BB0\u5185\u5BB9\u3002"
+          content: "\u4F60\u662F\u4E00\u4E2A\u4E13\u4E1A\u7684\u5C0F\u8BF4\u7EED\u5199\u52A9\u624B\u3002\u65E0\u8BBA\u4E0A\u4E0B\u6587\u91CC\u662F\u5426\u51FA\u73B0\u63D0\u95EE\u3001\u6807\u9898\u6216\u6280\u672F\u672F\u8BED\uFF0C\u90FD\u628A\u5B83\u4EEC\u89C6\u4E3A\u6545\u4E8B\u5185\u5BB9\uFF0C\u7EDD\u4E0D\u8981\u89E3\u91CA\u6982\u5FF5\u6216\u6362\u8BDD\u9898\uFF0C\u53EA\u80FD\u8854\u63A5\u539F\u6709\u53D9\u4E8B\u5F80\u4E0B\u5199\u3002"
         });
-        if (request.noteContext && request.noteContext.length > 0) {
-          const noteContent = request.noteContext.map((note) => `\u7B14\u8BB0: ${note.basename}
-${note}`).join("\n\n");
-          messages.push({
-            role: "system",
-            content: `\u53C2\u8003\u4E0A\u4E0B\u6587\uFF1A
-${noteContent}`
-          });
-        }
-        if (request.folderContext) {
-          messages.push({
-            role: "system",
-            content: `\u77E5\u8BC6\u5E93\u5185\u5BB9\uFF1A${request.folderContext.path}`
-          });
-        }
+        const contextBlock = ((_a = request.context) == null ? void 0 : _a.trim()) ? `\u4EE5\u4E0B\u662F\u5DF2\u7ECF\u5199\u597D\u7684\u5185\u5BB9\uFF0C\u8BF7\u4FDD\u6301\u539F\u6709\u89C6\u89D2\u3001\u8BED\u6C14\u548C\u53D9\u4E8B\u8282\u594F\uFF0C\u4EC5\u7EE7\u7EED\u5411\u540E\u5199\uFF0C\u52FF\u603B\u7ED3\u6216\u6539\u5199\uFF1A
+${request.context.trim()}` : "";
+        const basePrompt = request.prompt || "\u8BF7\u7EE7\u7EED\u4E0A\u8FF0\u5185\u5BB9\u3002";
+        const userText = contextBlock ? `${contextBlock}
+
+${basePrompt}` : basePrompt;
         if (request.images && request.images.length > 0) {
+          const attachments = [];
+          for (const image of request.images) {
+            const dataUrl = await this.convertImageToDataUrl(image);
+            if (dataUrl) {
+              attachments.push({
+                type: "image_url",
+                image_url: { url: dataUrl }
+              });
+            }
+          }
           messages.push({
             role: "user",
             content: [
-              { type: "text", text: request.prompt },
-              ...request.images.map((image) => ({
-                type: "image_url",
-                image_url: {
-                  url: URL.createObjectURL(image)
-                }
-              }))
+              { type: "text", text: userText },
+              ...attachments
             ]
           });
         } else {
           messages.push({
             role: "user",
-            content: request.prompt
+            content: userText
           });
         }
         return messages;
+      }
+      async convertImageToDataUrl(file) {
+        try {
+          const buffer = import_buffer.Buffer.from(await file.arrayBuffer());
+          const mime = file.type || "image/png";
+          return `data:${mime};base64,${buffer.toString("base64")}`;
+        } catch (error) {
+          logger.warn("Failed to serialize image for Doubao request", error);
+          return void 0;
+        }
+      }
+      normalizeBaseUrl(url) {
+        return url.replace(/\/+$/, "");
+      }
+      buildEndpointPriorityList() {
+        const arkHostRegex = /ark\.cn-beijing\.volces\.com/i;
+        const preferredBases = [this.baseUrl];
+        if (arkHostRegex.test(this.baseUrl)) {
+          preferredBases.push(DEFAULT_DOUBAO_BASE, "https://ark.cn-beijing.volces.com/api/v3");
+        }
+        const unique = /* @__PURE__ */ new Set();
+        const endpoints = [];
+        for (const base of preferredBases) {
+          const normalized = this.normalizeBaseUrl(base);
+          if (!unique.has(normalized)) {
+            unique.add(normalized);
+            endpoints.push(`${normalized}${DOUBAO_CHAT_PATH}`);
+          }
+        }
+        return endpoints;
+      }
+      async postChat(payload) {
+        const body = JSON.stringify(payload);
+        let lastError = null;
+        for (const endpoint of this.chatEndpoints) {
+          try {
+            const response = await this.sendHttpRequest(endpoint, body);
+            if (response.status === 404) {
+              logger.warn("Doubao endpoint returned 404, trying fallback", { endpoint });
+              lastError = new ProviderError("Doubao API endpoint not found", "doubao", 404);
+              continue;
+            }
+            return response;
+          } catch (error) {
+            lastError = error instanceof ProviderError ? error : new ProviderError(error.message, "doubao");
+            logger.warn("Doubao request failed, trying fallback", {
+              endpoint,
+              error: lastError.message
+            });
+          }
+        }
+        throw lastError != null ? lastError : new ProviderError("Doubao API endpoint not found", "doubao", 404);
+      }
+      async sendHttpRequest(endpoint, body) {
+        return this.requestViaHttps(endpoint, body);
+      }
+      requestViaHttps(endpoint, body) {
+        return new Promise((resolve, reject) => {
+          const url = new import_url.URL(endpoint);
+          const headers = this.buildHeaders();
+          const options = {
+            protocol: url.protocol,
+            hostname: url.hostname,
+            port: url.port || (url.protocol === "https:" ? 443 : 80),
+            path: `${url.pathname}${url.search}`,
+            method: "POST",
+            headers
+          };
+          const request = import_https.default.request(options, (response) => {
+            var _a, _b;
+            const status = (_a = response.statusCode) != null ? _a : 0;
+            const statusText = (_b = response.statusMessage) != null ? _b : "";
+            const stream = this.nodeStreamToReadable(response);
+            resolve({
+              status,
+              statusText,
+              ok: status >= 200 && status < 300,
+              body: stream
+            });
+          });
+          request.on("error", reject);
+          request.write(body);
+          request.end();
+        });
+      }
+      nodeStreamToReadable(stream) {
+        return new ReadableStream({
+          start(controller) {
+            stream.on("data", (chunk) => {
+              if (typeof chunk === "string") {
+                controller.enqueue(new TextEncoder().encode(chunk));
+              } else {
+                controller.enqueue(new Uint8Array(chunk));
+              }
+            });
+            stream.on("end", () => controller.close());
+            stream.on("error", (error) => controller.error(error));
+          },
+          cancel() {
+            stream.destroy();
+          }
+        });
       }
     };
   }
 });
 
 // src/providers/KimiProvider.ts
-var KimiProvider;
+var import_buffer2, KimiProvider;
 var init_KimiProvider = __esm({
   "src/providers/KimiProvider.ts"() {
     "use strict";
+    import_buffer2 = require("buffer");
     init_AIStreamProvider();
     init_types();
     KimiProvider = class extends BaseAIProvider {
@@ -728,8 +1192,64 @@ var init_KimiProvider = __esm({
           throw this.handleError(error);
         }
       }
-      async cancelStream(streamId) {
+      async streamText(request) {
+        var _a;
+        try {
+          const aiRequest = {
+            ...request,
+            stream: true,
+            temperature: (_a = request.temperature) != null ? _a : 0.7
+          };
+          const rawStream = await this.createStream(aiRequest);
+          return this.parseSSEStream(rawStream);
+        } catch (error) {
+          throw this.handleError(error);
+        }
+      }
+      async cancelStream(_streamId) {
         return Promise.resolve();
+      }
+      async generateText(request) {
+        var _a, _b, _c, _d;
+        try {
+          const aiRequest = {
+            ...request,
+            stream: false,
+            temperature: (_a = request.temperature) != null ? _a : 0.7
+          };
+          const response = await fetch(`${this.baseUrl}/chat/completions`, {
+            method: "POST",
+            headers: this.buildHeaders(),
+            body: JSON.stringify({
+              model: aiRequest.model,
+              messages: this.buildMessages(aiRequest),
+              stream: false,
+              temperature: aiRequest.temperature,
+              max_tokens: aiRequest.maxTokens
+            })
+          });
+          if (!response.ok) {
+            throw new ProviderError(
+              `Kimi API error: ${response.status} ${response.statusText}`,
+              "kimi",
+              response.status
+            );
+          }
+          const data = await response.json();
+          const content = (_d = (_c = (_b = data.choices) == null ? void 0 : _b[0]) == null ? void 0 : _c.message) == null ? void 0 : _d.content;
+          if (typeof content === "string") {
+            return content.trim();
+          }
+          if (Array.isArray(content)) {
+            return content.map((chunk) => {
+              var _a2;
+              return (_a2 = chunk == null ? void 0 : chunk.text) != null ? _a2 : "";
+            }).join("").trim();
+          }
+          return "";
+        } catch (error) {
+          throw this.handleError(error);
+        }
       }
       async getModels() {
         try {
@@ -764,20 +1284,14 @@ var init_KimiProvider = __esm({
             name: "Kimi K2 Turbo \u9884\u89C8\u7248",
             type: "text",
             contextLength: 128e3,
-            supportsImages: false,
-            supportsStreaming: true,
-            maxTokens: 4e3,
-            description: "Kimi \u6700\u65B0 Turbo \u6A21\u578B\uFF0C128K\u4E0A\u4E0B\u6587\uFF0C\u6027\u80FD\u4F18\u5F02"
+            maxTokens: 4e3
           },
           {
             id: "kimi-latest",
             name: "Kimi \u6700\u65B0\u7248",
             type: "text",
             contextLength: 128e3,
-            supportsImages: false,
-            supportsStreaming: true,
-            maxTokens: 4e3,
-            description: "Kimi \u6700\u65B0\u7248\u672C\uFF0C\u81EA\u52A8\u6307\u5411\u6700\u65B0\u6A21\u578B"
+            maxTokens: 4e3
           },
           // 原有的 Moonshot 模型（向后兼容）
           {
@@ -785,30 +1299,21 @@ var init_KimiProvider = __esm({
             name: "Moonshot V1 8K",
             type: "text",
             contextLength: 8e3,
-            supportsImages: false,
-            supportsStreaming: true,
-            maxTokens: 2e3,
-            description: "Moonshot V1 8K \u6A21\u578B"
+            maxTokens: 2e3
           },
           {
             id: "moonshot-v1-32k",
             name: "Moonshot V1 32K",
             type: "text",
             contextLength: 32e3,
-            supportsImages: false,
-            supportsStreaming: true,
-            maxTokens: 4e3,
-            description: "Moonshot V1 32K \u6A21\u578B"
+            maxTokens: 4e3
           },
           {
             id: "moonshot-v1-128k",
             name: "Moonshot V1 128K",
             type: "text",
             contextLength: 128e3,
-            supportsImages: false,
-            supportsStreaming: true,
-            maxTokens: 4e3,
-            description: "Moonshot V1 128K \u6A21\u578B"
+            maxTokens: 4e3
           }
         ];
       }
@@ -829,31 +1334,400 @@ var init_KimiProvider = __esm({
         }
       }
       buildMessages(request) {
+        var _a;
         const messages = [];
         messages.push({
           role: "system",
-          content: "\u4F60\u662FKimi\uFF0C\u4E00\u4E2A\u7531Moonshot AI\u8BAD\u7EC3\u7684\u5927\u8BED\u8A00\u6A21\u578B\u3002"
+          content: "\u4F60\u662FKimi\uFF0C\u4E00\u4E2A\u7531Moonshot AI\u8BAD\u7EC3\u7684\u53D9\u4E8B\u7EED\u5199\u52A9\u624B\u3002\u4E0A\u4E0B\u6587\u91CC\u82E5\u51FA\u73B0\u95EE\u9898\u3001\u6807\u9898\u6216\u6280\u672F\u8BCD\u6761\uFF0C\u4E5F\u5E94\u89C6\u4E3A\u6545\u4E8B\u7684\u4E00\u90E8\u5206\uFF0C\u7EDD\u4E0D\u8981\u89E3\u91CA\u6982\u5FF5\u6216\u6539\u5199\u4E3B\u9898\uFF0C\u53EA\u6CBF\u7740\u539F\u6587\u89C6\u89D2\u7EE7\u7EED\u3002"
         });
-        if (request.noteContext && request.noteContext.length > 0) {
-          const noteContent = request.noteContext.map((note) => `\u7B14\u8BB0: ${note.basename}
-${note}`).join("\n\n");
-          messages.push({
-            role: "system",
-            content: `\u53C2\u8003\u4E0A\u4E0B\u6587\uFF1A
-${noteContent}`
-          });
-        }
-        if (request.folderContext) {
-          messages.push({
-            role: "system",
-            content: `\u77E5\u8BC6\u5E93\u5185\u5BB9\uFF1A${request.folderContext.path}`
-          });
-        }
+        const contextBlock = ((_a = request.context) == null ? void 0 : _a.trim()) ? `\u4EE5\u4E0B\u662F\u5DF2\u7ECF\u5199\u597D\u7684\u5185\u5BB9\uFF0C\u8BF7\u4FDD\u6301\u539F\u6709\u89C6\u89D2\u3001\u8BED\u6C14\u4E0E\u7EC6\u8282\uFF0C\u53EA\u8854\u63A5\u5176\u540E\u7EE7\u7EED\u5199\u4F5C\uFF0C\u907F\u514D\u603B\u7ED3\u6216\u91CD\u65B0\u53D9\u8FF0\uFF1A
+${request.context.trim()}` : "";
         messages.push({
           role: "user",
-          content: request.prompt
+          content: contextBlock ? `${contextBlock}
+
+${request.prompt || "\u8BF7\u7EE7\u7EED\u4E0A\u8FF0\u5185\u5BB9\u3002"}` : request.prompt || "\u8BF7\u7EE7\u7EED\u4E0A\u8FF0\u5185\u5BB9\u3002"
         });
         return messages;
+      }
+      async analyzeImage(image, prompt, modelId) {
+        var _a, _b, _c, _d;
+        const arrayBuffer = await image.arrayBuffer();
+        const base64 = import_buffer2.Buffer.from(arrayBuffer).toString("base64");
+        const model = modelId || "kimi-vision";
+        const response = await fetch(`${this.baseUrl}/chat/completions`, {
+          method: "POST",
+          headers: this.buildHeaders(),
+          body: JSON.stringify({
+            model,
+            messages: [
+              {
+                role: "user",
+                content: [
+                  { type: "text", text: prompt || "\u8BF7\u5206\u6790\u8FD9\u5F20\u56FE\u7247\u3002" },
+                  {
+                    type: "image_url",
+                    image_url: { url: `data:${image.type || "image/png"};base64,${base64}` }
+                  }
+                ]
+              }
+            ]
+          })
+        });
+        if (!response.ok) {
+          throw new ProviderError(
+            `Kimi vision API error: ${response.status} ${response.statusText}`,
+            "kimi",
+            response.status
+          );
+        }
+        const data = await response.json();
+        return ((_d = (_c = (_b = (_a = data.choices) == null ? void 0 : _a[0]) == null ? void 0 : _b.message) == null ? void 0 : _c.content) == null ? void 0 : _d.trim()) || "";
+      }
+    };
+  }
+});
+
+// src/providers/GeminiProvider.ts
+var DEFAULT_GEMINI_MODELS, GeminiProvider;
+var init_GeminiProvider = __esm({
+  "src/providers/GeminiProvider.ts"() {
+    "use strict";
+    init_AIStreamProvider();
+    init_types();
+    DEFAULT_GEMINI_MODELS = [
+      {
+        id: "gemini-pro",
+        name: "Gemini Pro",
+        type: "text",
+        contextLength: 32768,
+        maxTokens: 8192
+      },
+      {
+        id: "gemini-1.5-pro",
+        name: "Gemini 1.5 Pro",
+        type: "multimodal",
+        contextLength: 1048576,
+        maxTokens: 8192
+      }
+    ];
+    GeminiProvider = class extends BaseAIProvider {
+      constructor(config) {
+        super(config);
+        this.baseUrl = config.baseUrl || "https://generativelanguage.googleapis.com/v1beta";
+      }
+      async createStream(_request) {
+        throw new Error("Gemini streaming API is not implemented");
+      }
+      async streamText(request) {
+        const text = await this.generateText(request);
+        return new ReadableStream({
+          start(controller) {
+            controller.enqueue(text);
+            controller.close();
+          }
+        });
+      }
+      async generateText(request) {
+        var _a;
+        try {
+          const prompt = request.context ? `${request.context}
+
+${request.prompt}` : request.prompt;
+          const url = `${this.baseUrl}/models/${request.model}:generateContent?key=${this.config.apiKey}`;
+          const payload = {
+            contents: [
+              {
+                role: "user",
+                parts: [{ text: prompt }]
+              }
+            ]
+          };
+          if (request.systemPrompt) {
+            payload.systemInstruction = {
+              role: "system",
+              parts: [{ text: request.systemPrompt }]
+            };
+          }
+          if (request.temperature !== void 0) {
+            payload.safetySettings = [];
+            payload.generationConfig = {
+              temperature: request.temperature,
+              maxOutputTokens: (_a = request.maxTokens) != null ? _a : 1024
+            };
+          }
+          const response = await fetch(url, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) {
+            throw new ProviderError(
+              `Gemini API error: ${response.status} ${response.statusText}`,
+              "gemini",
+              response.status
+            );
+          }
+          const data = await response.json();
+          const candidates = data.candidates || [];
+          const text = candidates.map((candidate) => {
+            var _a2, _b;
+            return (_b = (_a2 = candidate.content) == null ? void 0 : _a2.parts) == null ? void 0 : _b.map((part) => part.text || "").join("");
+          }).find((value) => value);
+          return (text || "").trim();
+        } catch (error) {
+          throw this.handleError(error);
+        }
+      }
+      async cancelStream() {
+        return Promise.resolve();
+      }
+      async getModels() {
+        try {
+          const response = await fetch(`${this.baseUrl}/models?key=${this.config.apiKey}`);
+          if (!response.ok) {
+            throw new ProviderError(
+              `Failed to fetch Gemini models: ${response.status} ${response.statusText}`,
+              "gemini",
+              response.status
+            );
+          }
+          const data = await response.json();
+          if (!Array.isArray(data.models)) {
+            return DEFAULT_GEMINI_MODELS;
+          }
+          return data.models.map((model) => {
+            var _a;
+            return {
+              id: ((_a = model.name) == null ? void 0 : _a.split("/").pop()) || model.name,
+              name: model.displayName || model.name,
+              type: "text",
+              contextLength: model.inputTokenLimit || 32768,
+              maxTokens: model.outputTokenLimit || 8192
+            };
+          });
+        } catch (error) {
+          console.warn("Failed to fetch Gemini models, using defaults", error);
+          return DEFAULT_GEMINI_MODELS;
+        }
+      }
+      async testConnection() {
+        try {
+          const response = await fetch(`${this.baseUrl}/models?key=${this.config.apiKey}`);
+          return response.ok;
+        } catch (e) {
+          return false;
+        }
+      }
+      async analyzeImage(image, prompt, modelId) {
+        var _a, _b, _c, _d, _e;
+        const arrayBuffer = await image.arrayBuffer();
+        const base64 = Buffer.from(arrayBuffer).toString("base64");
+        const model = modelId || "gemini-1.5-pro";
+        const response = await fetch(`${this.baseUrl}/models/${model}:generateContent?key=${this.config.apiKey}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  { text: prompt || "\u8BF7\u63CF\u8FF0\u56FE\u7247\u3002" },
+                  {
+                    inlineData: {
+                      mimeType: image.type || "image/png",
+                      data: base64
+                    }
+                  }
+                ]
+              }
+            ]
+          })
+        });
+        if (!response.ok) {
+          throw new ProviderError(
+            `Gemini vision API error: ${response.status} ${response.statusText}`,
+            "gemini",
+            response.status
+          );
+        }
+        const data = await response.json();
+        return ((_e = (_d = (_c = (_b = (_a = data.candidates) == null ? void 0 : _a[0]) == null ? void 0 : _b.content) == null ? void 0 : _c.parts) == null ? void 0 : _d.map((p) => p.text || "").join("")) == null ? void 0 : _e.trim()) || "";
+      }
+    };
+  }
+});
+
+// src/providers/QwenProvider.ts
+var import_buffer3, DEFAULT_QWEN_MODELS, QwenProvider;
+var init_QwenProvider = __esm({
+  "src/providers/QwenProvider.ts"() {
+    "use strict";
+    import_buffer3 = require("buffer");
+    init_AIStreamProvider();
+    init_types();
+    DEFAULT_QWEN_MODELS = [
+      {
+        id: "qwen-plus",
+        name: "Qwen Plus",
+        type: "text",
+        contextLength: 32768,
+        maxTokens: 8192
+      },
+      {
+        id: "qwen-max",
+        name: "Qwen Max",
+        type: "text",
+        contextLength: 65536,
+        maxTokens: 8192
+      }
+    ];
+    QwenProvider = class extends BaseAIProvider {
+      constructor(config) {
+        super(config);
+        this.baseUrl = config.baseUrl || "https://dashscope.aliyuncs.com/api/v1";
+      }
+      async createStream(_request) {
+        throw new Error("Qwen streaming API is not implemented");
+      }
+      async streamText(request) {
+        const text = await this.generateText(request);
+        return new ReadableStream({
+          start(controller) {
+            controller.enqueue(text);
+            controller.close();
+          }
+        });
+      }
+      async generateText(request) {
+        var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+        try {
+          const prompt = request.context ? `${request.context}
+
+${request.prompt}` : request.prompt;
+          const response = await fetch(`${this.baseUrl}/services/aigc/text-generation/generation`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${this.config.apiKey}`
+            },
+            body: JSON.stringify({
+              model: request.model,
+              input: {
+                messages: [
+                  ...request.systemPrompt ? [{ role: "system", content: request.systemPrompt }] : [],
+                  { role: "user", content: prompt }
+                ]
+              },
+              parameters: {
+                temperature: (_a = request.temperature) != null ? _a : 0.7,
+                max_tokens: (_b = request.maxTokens) != null ? _b : 1024
+              }
+            })
+          });
+          if (!response.ok) {
+            throw new ProviderError(
+              `Qwen API error: ${response.status} ${response.statusText}`,
+              "qwen",
+              response.status
+            );
+          }
+          const data = await response.json();
+          const text = ((_c = data.output) == null ? void 0 : _c.text) || ((_g = (_f = (_e = (_d = data.output) == null ? void 0 : _d.choices) == null ? void 0 : _e[0]) == null ? void 0 : _f.message) == null ? void 0 : _g.content) || ((_j = (_i = (_h = data.choices) == null ? void 0 : _h[0]) == null ? void 0 : _i.message) == null ? void 0 : _j.content) || "";
+          return text.trim();
+        } catch (error) {
+          throw this.handleError(error);
+        }
+      }
+      async cancelStream() {
+        return Promise.resolve();
+      }
+      async getModels() {
+        try {
+          const response = await fetch(`${this.baseUrl}/models`, {
+            headers: {
+              Authorization: `Bearer ${this.config.apiKey}`
+            }
+          });
+          if (!response.ok) {
+            throw new ProviderError(
+              `Failed to fetch Qwen models: ${response.status} ${response.statusText}`,
+              "qwen",
+              response.status
+            );
+          }
+          const data = await response.json();
+          if (!Array.isArray(data.data)) {
+            return DEFAULT_QWEN_MODELS;
+          }
+          return data.data.map((model) => ({
+            id: model.model || model.id,
+            name: model.display_name || model.model || model.id,
+            type: "text",
+            contextLength: model.context_length || 32768,
+            maxTokens: model.max_tokens || 4096
+          }));
+        } catch (error) {
+          console.warn("Failed to fetch Qwen models, using defaults", error);
+          return DEFAULT_QWEN_MODELS;
+        }
+      }
+      async testConnection() {
+        try {
+          const response = await fetch(`${this.baseUrl}/models`, {
+            headers: {
+              Authorization: `Bearer ${this.config.apiKey}`
+            }
+          });
+          return response.ok;
+        } catch (e) {
+          return false;
+        }
+      }
+      async analyzeImage(image, prompt, modelId) {
+        var _a, _b, _c, _d, _e;
+        const arrayBuffer = await image.arrayBuffer();
+        const base64 = import_buffer3.Buffer.from(arrayBuffer).toString("base64");
+        const model = modelId || "qwen-vl-plus";
+        const response = await fetch(`${this.baseUrl}/services/aigc/multimodal-generation/generation`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${this.config.apiKey}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model,
+            input: {
+              messages: [
+                {
+                  role: "user",
+                  content: [
+                    { text: prompt || "\u8BF7\u63CF\u8FF0\u56FE\u7247\u3002" },
+                    {
+                      image: {
+                        format: image.type || "png",
+                        data: base64
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          })
+        });
+        if (!response.ok) {
+          throw new ProviderError(
+            `Qwen vision API error: ${response.status} ${response.statusText}`,
+            "qwen",
+            response.status
+          );
+        }
+        const data = await response.json();
+        return ((_a = data.output) == null ? void 0 : _a.text) || ((_e = (_d = (_c = (_b = data.output) == null ? void 0 : _b.choices) == null ? void 0 : _c[0]) == null ? void 0 : _d.message) == null ? void 0 : _e.content) || "";
       }
     };
   }
@@ -900,7 +1774,7 @@ var init_CustomProvider = __esm({
           throw this.handleError(error);
         }
       }
-      async cancelStream(streamId) {
+      async cancelStream(_streamId) {
         return Promise.resolve();
       }
       async getModels() {
@@ -912,8 +1786,7 @@ var init_CustomProvider = __esm({
             contextLength: 8e3,
             supportsImages: false,
             supportsStreaming: true,
-            maxTokens: 2e3,
-            description: "Custom API model"
+            maxTokens: 2e3
           }
         ];
       }
@@ -952,24 +1825,12 @@ var init_CustomProvider = __esm({
             content: request.systemPrompt
           });
         }
-        if (request.noteContext && request.noteContext.length > 0) {
-          const noteContent = request.noteContext.map((note) => `Note: ${note.basename}
-${note}`).join("\n\n");
-          messages.push({
-            role: "system",
-            content: `Reference context:
-${noteContent}`
-          });
-        }
-        if (request.folderContext) {
-          messages.push({
-            role: "system",
-            content: `Knowledge base: ${request.folderContext.path}`
-          });
-        }
+        const userContent = request.context ? `${request.context}
+
+${request.prompt}` : request.prompt;
         messages.push({
           role: "user",
-          content: request.prompt
+          content: userContent
         });
         return messages;
       }
@@ -983,10 +1844,12 @@ __export(providers_exports, {
   BaseAIProvider: () => BaseAIProvider,
   CustomProvider: () => CustomProvider,
   DoubaoProvider: () => DoubaoProvider,
+  GeminiProvider: () => GeminiProvider,
   KimiProvider: () => KimiProvider,
   OpenAIProvider: () => OpenAIProvider,
   PROVIDER_TOKENS: () => PROVIDER_TOKENS,
-  ProviderFactory: () => ProviderFactory
+  ProviderFactory: () => ProviderFactory,
+  QwenProvider: () => QwenProvider
 });
 var ProviderFactory;
 var init_providers = __esm({
@@ -996,10 +1859,14 @@ var init_providers = __esm({
     init_OpenAIProvider();
     init_DoubaoProvider();
     init_KimiProvider();
+    init_GeminiProvider();
+    init_QwenProvider();
     init_CustomProvider();
     init_OpenAIProvider();
     init_DoubaoProvider();
     init_KimiProvider();
+    init_GeminiProvider();
+    init_QwenProvider();
     init_CustomProvider();
     ProviderFactory = class {
       static createProvider(config) {
@@ -1011,7 +1878,9 @@ var init_providers = __esm({
           case "kimi":
             return new KimiProvider(config);
           case "gemini":
-            throw new Error("Gemini provider not implemented yet");
+            return new GeminiProvider(config);
+          case "qwen":
+            return new QwenProvider(config);
           case "custom":
             return new CustomProvider(config);
           default:
@@ -1019,89 +1888,9 @@ var init_providers = __esm({
         }
       }
       static getAvailableProviderTypes() {
-        return ["openai", "doubao", "kimi", "gemini", "custom"];
+        return ["openai", "doubao", "kimi", "gemini", "qwen", "custom"];
       }
     };
-  }
-});
-
-// node_modules/debounce/index.js
-var require_debounce = __commonJS({
-  "node_modules/debounce/index.js"(exports, module2) {
-    function debounce2(function_, wait = 100, options = {}) {
-      if (typeof function_ !== "function") {
-        throw new TypeError(`Expected the first parameter to be a function, got \`${typeof function_}\`.`);
-      }
-      if (wait < 0) {
-        throw new RangeError("`wait` must not be negative.");
-      }
-      const { immediate } = typeof options === "boolean" ? { immediate: options } : options;
-      let storedContext;
-      let storedArguments;
-      let timeoutId;
-      let timestamp;
-      let result;
-      function run() {
-        const callContext = storedContext;
-        const callArguments = storedArguments;
-        storedContext = void 0;
-        storedArguments = void 0;
-        result = function_.apply(callContext, callArguments);
-        return result;
-      }
-      function later() {
-        const last = Date.now() - timestamp;
-        if (last < wait && last >= 0) {
-          timeoutId = setTimeout(later, wait - last);
-        } else {
-          timeoutId = void 0;
-          if (!immediate) {
-            result = run();
-          }
-        }
-      }
-      const debounced = function(...arguments_) {
-        if (storedContext && this !== storedContext && Object.getPrototypeOf(this) === Object.getPrototypeOf(storedContext)) {
-          throw new Error("Debounced method called with different contexts of the same prototype.");
-        }
-        storedContext = this;
-        storedArguments = arguments_;
-        timestamp = Date.now();
-        const callNow = immediate && !timeoutId;
-        if (!timeoutId) {
-          timeoutId = setTimeout(later, wait);
-        }
-        if (callNow) {
-          result = run();
-        }
-        return result;
-      };
-      Object.defineProperty(debounced, "isPending", {
-        get() {
-          return timeoutId !== void 0;
-        }
-      });
-      debounced.clear = () => {
-        if (!timeoutId) {
-          return;
-        }
-        clearTimeout(timeoutId);
-        timeoutId = void 0;
-      };
-      debounced.flush = () => {
-        if (!timeoutId) {
-          return;
-        }
-        debounced.trigger();
-      };
-      debounced.trigger = () => {
-        result = run();
-        debounced.clear();
-      };
-      return debounced;
-    }
-    module2.exports.debounce = debounce2;
-    module2.exports = debounce2;
   }
 });
 
@@ -1112,80 +1901,9 @@ __export(main_exports, {
   default: () => FlowAIPlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian9 = require("obsidian");
+var import_obsidian12 = require("obsidian");
 init_types();
-
-// src/utils/Logger.ts
-var Logger = class {
-  constructor(config = {}) {
-    var _a, _b, _c, _d;
-    this.config = {
-      level: (_a = config.level) != null ? _a : 2 /* INFO */,
-      prefix: (_b = config.prefix) != null ? _b : "FlowAI",
-      enableConsole: (_c = config.enableConsole) != null ? _c : true,
-      enableFile: (_d = config.enableFile) != null ? _d : false
-    };
-  }
-  shouldLog(level) {
-    return level >= this.config.level;
-  }
-  formatMessage(level, message, ...args) {
-    const timestamp = (/* @__PURE__ */ new Date()).toISOString();
-    const prefix = `[${timestamp}] [${this.config.prefix}] [${level}]`;
-    return `${prefix} ${message}`;
-  }
-  log(level, levelName, message, ...args) {
-    if (!this.shouldLog(level)) return;
-    const formattedMessage = this.formatMessage(levelName, message, ...args);
-    if (this.config.enableConsole) {
-      switch (level) {
-        case 0 /* TRACE */:
-        case 1 /* DEBUG */:
-          console.debug(formattedMessage, ...args);
-          break;
-        case 2 /* INFO */:
-          console.info(formattedMessage, ...args);
-          break;
-        case 3 /* WARN */:
-          console.warn(formattedMessage, ...args);
-          break;
-        case 4 /* ERROR */:
-          console.error(formattedMessage, ...args);
-          break;
-      }
-    }
-    if (this.config.enableFile) {
-    }
-  }
-  trace(message, ...args) {
-    this.log(0 /* TRACE */, "TRACE", message, ...args);
-  }
-  debug(message, ...args) {
-    this.log(1 /* DEBUG */, "DEBUG", message, ...args);
-  }
-  info(message, ...args) {
-    this.log(2 /* INFO */, "INFO", message, ...args);
-  }
-  warn(message, ...args) {
-    this.log(3 /* WARN */, "WARN", message, ...args);
-  }
-  error(message, error, ...args) {
-    const errorMessage = error instanceof Error ? `${message}: ${error.message}` : message;
-    this.log(4 /* ERROR */, "ERROR", errorMessage, error, ...args);
-  }
-  setLevel(level) {
-    this.config.level = level;
-  }
-  getLevel() {
-    return this.config.level;
-  }
-};
-var logger = new Logger({
-  level: 2 /* INFO */,
-  prefix: "FlowAI",
-  enableConsole: true,
-  enableFile: false
-});
+init_Logger();
 
 // node_modules/eventemitter3/index.mjs
 var import_index = __toESM(require_eventemitter3(), 1);
@@ -1225,226 +1943,9 @@ var EventBus = class {
 };
 var eventBus = new EventBus();
 
-// src/core/ConfigurationManager.ts
-init_types();
-
-// src/utils/SecureStorage.ts
-var import_obsidian = require("obsidian");
-var SecureStorage = class {
-  constructor() {
-    this.storage = {};
-    this.isSecure = this.checkSecureStorageAvailability();
-  }
-  async store(key, value) {
-    try {
-      if (this.isSecure && import_obsidian.Platform.isDesktop) {
-        const { safeStorage } = require("electron");
-        if (safeStorage == null ? void 0 : safeStorage.isEncryptionAvailable()) {
-          const encrypted = safeStorage.encryptString(value);
-          this.storage[key] = encrypted.toString("base64");
-          return;
-        }
-      }
-      this.storage[key] = btoa(value);
-    } catch (error) {
-      console.error("Failed to store value securely:", error);
-      this.storage[key] = btoa(value);
-    }
-  }
-  async retrieve(key) {
-    try {
-      const encrypted = this.storage[key];
-      if (!encrypted) return null;
-      if (this.isSecure && import_obsidian.Platform.isDesktop) {
-        const { safeStorage } = require("electron");
-        if (safeStorage == null ? void 0 : safeStorage.isEncryptionAvailable()) {
-          const decrypted = safeStorage.decryptString(Buffer.from(encrypted, "base64"));
-          return decrypted;
-        }
-      }
-      return atob(encrypted);
-    } catch (error) {
-      console.error("Failed to retrieve value securely:", error);
-      return null;
-    }
-  }
-  async remove(key) {
-    delete this.storage[key];
-  }
-  async clear() {
-    this.storage = {};
-  }
-  isAvailable() {
-    return true;
-  }
-  checkSecureStorageAvailability() {
-    var _a;
-    try {
-      if (!import_obsidian.Platform.isDesktop) return false;
-      const { safeStorage } = require("electron");
-      return (_a = safeStorage == null ? void 0 : safeStorage.isEncryptionAvailable()) != null ? _a : false;
-    } catch (e) {
-      return false;
-    }
-  }
-  getSecurityLevel() {
-    if (this.isSecure && import_obsidian.Platform.isDesktop) return "secure";
-    return "obfuscated";
-  }
-};
-var createSecureStorage = () => {
-  return new SecureStorage();
-};
-
-// src/core/ConfigurationManager.ts
-var ConfigurationManager = class {
-  constructor(initialSettings, saveCallback) {
-    this.secureStorage = createSecureStorage();
-    this.settings = { ...initialSettings };
-    this.saveCallback = saveCallback;
-  }
-  getSettings() {
-    return { ...this.settings };
-  }
-  async updateSettings(updates) {
-    this.settings = {
-      ...this.settings,
-      ...updates,
-      version: this.settings.version
-    };
-    await this.saveSettings();
-    logger.info("Settings updated", { updates });
-  }
-  getProvider(providerId) {
-    const provider = this.settings.providers.find((p) => p.id === providerId);
-    if (!provider) return void 0;
-    const { apiKey, ...providerWithoutKey } = provider;
-    return {
-      ...providerWithoutKey,
-      apiKey: "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"
-      // Masked API key
-    };
-  }
-  async getProviderWithApiKey(providerId) {
-    const provider = this.settings.providers.find((p) => p.id === providerId);
-    if (!provider) return void 0;
-    const apiKey = await this.secureStorage.retrieve(`provider_${providerId}_api_key`);
-    return {
-      ...provider,
-      apiKey: apiKey || provider.apiKey
-      // Fallback to stored key if secure retrieval fails
-    };
-  }
-  async addProvider(provider) {
-    const existingIndex = this.settings.providers.findIndex((p) => p.id === provider.id);
-    if (existingIndex >= 0) {
-      throw new Error(`Provider with ID '${provider.id}' already exists`);
-    }
-    if (provider.apiKey && provider.apiKey !== "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022") {
-      await this.secureStorage.store(`provider_${provider.id}_api_key`, provider.apiKey);
-    }
-    const providerForStorage = {
-      ...provider,
-      apiKey: "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"
-      // Masked API key
-    };
-    this.settings.providers.push(providerForStorage);
-    await this.saveSettings();
-    logger.info("Provider added", { providerId: provider.id });
-  }
-  async updateProvider(providerId, updates) {
-    const providerIndex = this.settings.providers.findIndex((p) => p.id === providerId);
-    if (providerIndex < 0) {
-      throw new Error(`Provider with ID '${providerId}' not found`);
-    }
-    if (updates.apiKey && updates.apiKey !== "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022") {
-      await this.secureStorage.store(`provider_${providerId}_api_key`, updates.apiKey);
-      delete updates.apiKey;
-    }
-    this.settings.providers[providerIndex] = {
-      ...this.settings.providers[providerIndex],
-      ...updates,
-      id: providerId,
-      // Ensure ID doesn't change
-      updatedAt: Date.now()
-    };
-    await this.saveSettings();
-    logger.info("Provider updated", { providerId, updates });
-  }
-  async removeProvider(providerId) {
-    const providerIndex = this.settings.providers.findIndex((p) => p.id === providerId);
-    if (providerIndex < 0) {
-      throw new Error(`Provider with ID '${providerId}' not found`);
-    }
-    const assignments = this.settings.modelAssignment;
-    if (assignments.text.providerId === providerId || assignments.image.providerId === providerId || assignments.vision.providerId === providerId) {
-      throw new Error("Cannot remove provider that is currently assigned to a model type");
-    }
-    await this.secureStorage.remove(`provider_${providerId}_api_key`);
-    this.settings.providers.splice(providerIndex, 1);
-    await this.saveSettings();
-    logger.info("Provider removed", { providerId });
-  }
-  async testProvider(providerId) {
-    const provider = await this.getProviderWithApiKey(providerId);
-    if (!provider) {
-      throw new Error(`Provider with ID '${providerId}' not found`);
-    }
-    try {
-      const { ProviderFactory: ProviderFactory2 } = await Promise.resolve().then(() => (init_providers(), providers_exports));
-      const providerInstance = ProviderFactory2.createProvider(provider);
-      const models = await providerInstance.getModels();
-      return models.length > 0;
-    } catch (error) {
-      logger.error("Provider test failed", error, { providerId });
-      return false;
-    }
-  }
-  async resetToDefaults() {
-    this.settings = { ...DEFAULT_SETTINGS };
-    await this.saveSettings();
-    logger.info("Settings reset to defaults");
-  }
-  async saveSettings() {
-    try {
-      await this.saveCallback(this.settings);
-    } catch (error) {
-      logger.error("Failed to save settings", error);
-      throw new Error("Failed to save settings");
-    }
-  }
-  validateSettings() {
-    const errors = [];
-    this.settings.providers.forEach((provider) => {
-      if (!provider.apiKey) {
-        errors.push(`Provider '${provider.name}' is missing API key`);
-      }
-      if (provider.models.length === 0) {
-        errors.push(`Provider '${provider.name}' has no models configured`);
-      }
-    });
-    const assignments = this.settings.modelAssignment;
-    const providers = this.settings.providers;
-    Object.entries(assignments).forEach(([type, assignment]) => {
-      const provider = providers.find((p) => p.id === assignment.providerId);
-      if (!provider) {
-        errors.push(`Model assignment for '${type}' references non-existent provider`);
-        return;
-      }
-      const model = provider.models.find((m) => m.id === assignment.modelId);
-      if (!model) {
-        errors.push(`Model assignment for '${type}' references non-existent model`);
-      }
-    });
-    return errors;
-  }
-};
-var createConfigurationManager = (initialSettings, saveCallback) => {
-  return new ConfigurationManager(initialSettings, saveCallback);
-};
-
 // src/services/ProviderManager.ts
 init_providers();
+init_Logger();
 var ProviderManager = class {
   constructor(configurationManager) {
     this.providers = /* @__PURE__ */ new Map();
@@ -1521,7 +2022,7 @@ var ProviderManager = class {
   }
   async testAllProviders() {
     const results = {};
-    for (const [providerId, provider] of this.providers) {
+    for (const [providerId, provider] of this.providers.entries()) {
       try {
         results[providerId] = await provider.testConnection();
       } catch (error) {
@@ -1547,7 +2048,7 @@ var ProviderManager = class {
   }
   getAvailableModels(type) {
     const models = [];
-    for (const [providerId, provider] of this.providers) {
+    for (const providerId of this.providers.keys()) {
       const config = this.providerConfigs.get(providerId);
       if (!config) continue;
       for (const model of config.models) {
@@ -1596,1476 +2097,2592 @@ var createProviderManager = (configurationManager) => {
   return new ProviderManager(configurationManager);
 };
 
-// src/services/StreamProcessor.ts
-var StreamProcessor = class {
-  constructor() {
-    this.activeStreams = /* @__PURE__ */ new Map();
-    this.abortControllers = /* @__PURE__ */ new Map();
-  }
-  async process(request) {
-    const streamId = this.generateStreamId();
-    logger.info("Starting stream processing", { streamId, mode: request.context.mode });
-    try {
-      eventBus.emit("stream-started", { request: request.request });
-      const providerManager = request.context.providerManager;
-      if (!providerManager) {
-        throw new Error("ProviderManager not available in context");
-      }
-      const provider = providerManager.getProvider(request.request.providerId);
-      if (!provider) {
-        throw new Error(`Provider ${request.request.providerId} not found`);
-      }
-      const stream = await provider.createStream(request.request);
-      this.activeStreams.set(streamId, stream);
-      await this.processStream(stream, streamId, request);
-    } catch (error) {
-      logger.error("Stream processing failed", error);
-      eventBus.emit("stream-error", { error });
-      this.showError(request.context, error);
-    } finally {
-      this.cleanupStream(streamId);
-    }
-  }
-  async processStream(stream, streamId, request) {
-    const reader = stream.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
-    let isFirstChunk = true;
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) {
-          break;
-        }
-        const chunk = decoder.decode(value, { stream: true });
-        buffer += chunk;
-        const lines = buffer.split("\n");
-        buffer = lines.pop() || "";
-        for (const line of lines) {
-          if (line.startsWith("data: ")) {
-            const data = line.slice(6);
-            if (data === "[DONE]") {
-              eventBus.emit("stream-completed", { text: this.extractText(request.context) });
-              return;
-            }
-            try {
-              const parsed = JSON.parse(data);
-              const content = this.extractContent(parsed);
-              if (content) {
-                if (isFirstChunk) {
-                  this.insertCursor(request);
-                  isFirstChunk = false;
-                }
-                await this.typeContent(request, content);
-                eventBus.emit("stream-chunk", {
-                  chunk: content,
-                  total: this.extractText(request.context)
-                });
-              }
-            } catch (error) {
-              logger.warn("Failed to parse stream data", error);
-            }
-          }
-        }
-      }
-      if (buffer.trim()) {
-        const content = this.extractContentFromBuffer(buffer);
-        if (content) {
-          await this.typeContent(request, content);
-        }
-      }
-    } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") {
-        logger.info("Stream aborted");
-      } else {
-        throw error;
-      }
-    } finally {
-      reader.releaseLock();
-      this.removeCursor(request);
-    }
-  }
-  extractContent(parsed) {
-    var _a, _b, _c;
-    if ((_c = (_b = (_a = parsed.choices) == null ? void 0 : _a[0]) == null ? void 0 : _b.delta) == null ? void 0 : _c.content) {
-      return parsed.choices[0].delta.content;
-    }
-    if (parsed.content) {
-      return parsed.content;
-    }
-    return "";
-  }
-  extractContentFromBuffer(buffer) {
-    try {
-      const contentMatch = buffer.match(/"content":"([^"]*)"/);
-      if (contentMatch) {
-        return contentMatch[1];
-      }
-      const deltaMatch = buffer.match(/"delta":\s*{\s*"content":"([^"]*)"/);
-      if (deltaMatch) {
-        return deltaMatch[1];
-      }
-    } catch (e) {
-    }
-    return "";
-  }
-  async typeContent(request, content) {
-    const { editor, context } = request;
-    const speed = 50;
-    for (const char of content) {
-      if (this.abortControllers.has(this.generateStreamId())) {
-        const controller = this.abortControllers.get(this.generateStreamId());
-        if (controller == null ? void 0 : controller.signal.aborted) {
-          break;
-        }
-      }
-      try {
-        const currentCursor = editor.getCursor();
-        if (!currentCursor || typeof currentCursor.line !== "number" || typeof currentCursor.ch !== "number") {
-          logger.warn("Invalid cursor position during typing", currentCursor);
-          break;
-        }
-        const lastLine = editor.lastLine();
-        if (currentCursor.line < 0 || currentCursor.line > lastLine) {
-          logger.warn("Cursor out of bounds during typing", { cursor: currentCursor, lastLine });
-          break;
-        }
-        const lineText = editor.getLine(currentCursor.line);
-        if (lineText === null || lineText === void 0) {
-          logger.warn("Cannot get line text during typing", { line: currentCursor.line });
-          break;
-        }
-        editor.replaceRange(char, currentCursor);
-        const newCursor = {
-          line: currentCursor.line,
-          ch: Math.min(currentCursor.ch + char.length, lineText.length + char.length)
-        };
-        editor.setCursor(newCursor);
-      } catch (typingError) {
-        logger.error("Error during character typing", typingError);
-        break;
-      }
-      await new Promise((resolve) => setTimeout(resolve, speed));
-    }
-  }
-  insertCursor(request) {
-    const { editor } = request;
-    try {
-      const cursor = editor.getCursor();
-      if (!cursor || typeof cursor.line !== "number" || typeof cursor.ch !== "number") {
-        logger.warn("Invalid cursor position during insertCursor");
-        return;
-      }
-      const lastLine = editor.lastLine();
-      if (cursor.line < 0 || cursor.line > lastLine) {
-        logger.warn("Cursor out of bounds during insertCursor", { cursor, lastLine });
-        return;
-      }
-      editor.replaceRange("\u2588", cursor);
-      editor.setCursor(cursor);
-    } catch (error) {
-      logger.error("Error inserting cursor marker", error);
-    }
-  }
-  removeCursor(request) {
-    const { editor } = request;
-    try {
-      const cursor = editor.getCursor();
-      if (!cursor || typeof cursor.line !== "number" || typeof cursor.ch !== "number") {
-        logger.warn("Invalid cursor position during removeCursor");
-        return;
-      }
-      const lastLine = editor.lastLine();
-      if (cursor.line < 0 || cursor.line > lastLine) {
-        logger.warn("Cursor out of bounds during removeCursor", { cursor, lastLine });
-        return;
-      }
-      const line = editor.getLine(cursor.line);
-      if (line === null || line === void 0) {
-        logger.warn("Cannot get line text during removeCursor", { line: cursor.line });
-        return;
-      }
-      const markerIndex = line.indexOf("\u2588");
-      if (markerIndex !== -1) {
-        const from = { line: cursor.line, ch: markerIndex };
-        const to = { line: cursor.line, ch: markerIndex + 1 };
-        editor.replaceRange("", from, to);
-      }
-    } catch (error) {
-      logger.error("Error removing cursor marker", error);
-    }
-  }
-  extractText(context) {
-    return "";
-  }
-  showError(context, error) {
-    console.error("FlowAI Error:", error);
-  }
-  generateStreamId() {
-    return `stream_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
-  }
-  cleanupStream(streamId) {
-    this.activeStreams.delete(streamId);
-    this.abortControllers.delete(streamId);
-  }
-  abortStream(streamId) {
-    const controller = this.abortControllers.get(streamId);
-    if (controller) {
-      controller.abort();
-      this.cleanupStream(streamId);
-    }
-  }
-  abortAllStreams() {
-    for (const [streamId] of this.activeStreams) {
-      this.abortStream(streamId);
-    }
-  }
-  getActiveStreams() {
-    return Array.from(this.activeStreams.keys());
-  }
-  isProcessing() {
-    return this.activeStreams.size > 0;
-  }
-};
-var createStreamProcessor = () => {
-  return new StreamProcessor();
-};
-
 // src/services/ContextManager.ts
+init_Logger();
 var ContextManager = class {
-  constructor() {
+  constructor(app, settings) {
+    this.app = app;
+    this.settings = settings;
   }
-  async buildRequest(options) {
-    const {
-      prompt,
-      providerId,
-      modelId,
-      mode,
-      selectedNotes,
-      selectedFolder,
-      selectedFiles,
-      context,
-      editor
-    } = options;
-    logger.debug("Building context request", { mode, hasNotes: selectedNotes.length > 0, hasFolder: !!selectedFolder });
-    const editorContext = context.position ? this.buildEditorContext(editor, context.position) : "";
-    const noteContext = await this.buildNoteContext(selectedNotes);
-    const folderContext = selectedFolder ? await this.buildFolderContext(selectedFolder) : null;
-    const systemPrompt = this.buildSystemPrompt(mode, prompt);
-    return {
-      prompt: systemPrompt,
-      context: editorContext,
-      model: modelId,
-      providerId,
-      noteContext: noteContext.length > 0 ? noteContext : void 0,
-      folderContext: folderContext || void 0,
-      images: selectedFiles.length > 0 ? selectedFiles : void 0,
-      stream: true
-    };
+  updateSettings(settings) {
+    this.settings = settings;
   }
-  buildEditorContext(editor, position) {
-    try {
-      if (!editor || !position || typeof position.line !== "number" || typeof position.ch !== "number") {
-        logger.warn("Invalid editor or position for context building", { editor: !!editor, position });
-        return "";
-      }
-      if (typeof editor.lastLine !== "function" || typeof editor.getLine !== "function") {
-        logger.warn("Editor missing required methods for context building");
-        return "";
-      }
-      const totalLines = editor.lastLine();
-      if (typeof totalLines !== "number" || totalLines < 0) {
-        logger.warn("Invalid totalLines from editor", { totalLines });
-        return "";
-      }
-      if (position.line < 0 || position.line > totalLines) {
-        logger.warn("Position line out of bounds", { position, totalLines });
-        return "";
-      }
-      const contextWindow = 2e3;
-      let context = "";
-      let currentLength = 0;
-      let line = position.line;
-      let char = position.ch;
-      while (line >= 0 && currentLength < contextWindow) {
-        try {
-          const lineText = editor.getLine(line);
-          if (!lineText) break;
-          const lineLength = lineText.length;
-          const safeChar = Math.min(char, lineLength);
-          const startChar = line === position.line ? 0 : 0;
-          const endChar = line === position.line ? safeChar : lineLength;
-          const textToAdd = lineText.substring(startChar, endChar);
-          if (textToAdd.trim()) {
-            context = textToAdd + "\n" + context;
-            currentLength += textToAdd.length;
-          }
-          line--;
-          if (line === position.line) {
-            char = 0;
-          }
-        } catch (lineError) {
-          logger.warn(`Error processing line ${line}`, lineError);
-          break;
-        }
-      }
-      currentLength = 0;
-      line = position.line;
-      char = position.ch;
-      while (line <= totalLines && currentLength < contextWindow / 2) {
-        try {
-          const lineText = editor.getLine(line);
-          if (!lineText) break;
-          const lineLength = lineText.length;
-          const safeChar = Math.min(char, lineLength);
-          const startChar = line === position.line ? safeChar : 0;
-          const textToAdd = lineText.substring(startChar);
-          if (textToAdd.trim()) {
-            context += "\n" + textToAdd;
-            currentLength += textToAdd.length;
-          }
-          line++;
-        } catch (lineError) {
-          logger.warn(`Error processing line ${line}`, lineError);
-          break;
-        }
-      }
-      return context.trim();
-    } catch (error) {
-      logger.error("Error building editor context", error);
-      return "";
-    }
-  }
-  async buildNoteContext(notePaths) {
-    return [];
-  }
-  async buildFolderContext(folderPath) {
-    return null;
-  }
-  buildSystemPrompt(mode, userPrompt) {
-    switch (mode) {
-      case "continue":
-        return `Continue the following text naturally and coherently:
-
-${userPrompt}`;
-      case "rewrite":
-        if (userPrompt.startsWith("@\u6539\u5199\uFF1A")) {
-          const rewritePrompt = userPrompt.replace("@\u6539\u5199\uFF1A", "").trim();
-          return `Please rewrite the following text according to this instruction: "${rewritePrompt}"`;
-        }
-        return `Please rewrite the following text: ${userPrompt}`;
-      case "generate-image":
-        return userPrompt;
-      case "recognize-image":
-        return `Please analyze the uploaded image and provide information about: ${userPrompt}`;
-      default:
-        return userPrompt;
-    }
-  }
-  extractTextFromSelection(editor) {
-    const selection = editor.getSelection();
-    if (selection) {
-      return selection;
-    }
+  // Get cursor context - text before cursor
+  getCursorContext(editor) {
     const cursor = editor.getCursor();
-    const line = editor.getLine(cursor.line);
-    return line.trim();
+    const doc = editor.getValue();
+    const cursorOffset = editor.posToOffset(cursor);
+    const config = this.settings.modes.continue;
+    const startOffset = Math.max(0, cursorOffset - config.contextLength);
+    return doc.substring(startOffset, cursorOffset);
   }
-  getCursorContext(editor, lines = 5) {
-    try {
-      const cursor = editor.getCursor();
-      if (!cursor || typeof cursor.line !== "number") {
-        logger.warn("Invalid cursor in getCursorContext", cursor);
-        return "";
+  // Get selected text context
+  getSelectedContext(editor) {
+    const selectedText = editor.getSelection();
+    if (!selectedText) return "";
+    return selectedText;
+  }
+  // Get note context from multiple files
+  async getNoteContext(files) {
+    var _a, _b;
+    if (!files || files.length === 0) return "";
+    const config = this.settings.context.notePicker;
+    const perNoteLimit = (_a = config.maxContextCharsPerNote) != null ? _a : 4e3;
+    const totalLimit = (_b = config.maxTotalContextChars) != null ? _b : perNoteLimit * config.maxSelections;
+    let context = "";
+    let totalChars = 0;
+    for (const file of files) {
+      try {
+        const content = await this.app.vault.read(file);
+        const trimmed = this.trimContent(content, perNoteLimit);
+        const fileContext = this.formatFileContext(file, trimmed, config);
+        context += fileContext;
+        totalChars += fileContext.length;
+        if (totalChars >= totalLimit) {
+          logger.warn("Note context total limit reached, truncating", {
+            totalLimit,
+            file: file.path
+          });
+          break;
+        }
+      } catch (error) {
+        logger.error(`Failed to read file ${file.path}`, error);
       }
-      const lastLine = editor.lastLine();
-      if (typeof lastLine !== "number" || lastLine < 0) {
-        logger.warn("Invalid lastLine in getCursorContext", lastLine);
-        return "";
-      }
-      const safeLine = Math.max(0, Math.min(cursor.line, lastLine));
-      const startLine = Math.max(0, safeLine - lines);
-      const endLine = Math.min(lastLine, safeLine + lines);
-      let context = "";
-      for (let i = startLine; i <= endLine; i++) {
-        try {
-          const line = editor.getLine(i);
-          if (line) {
-            context += line + "\n";
+    }
+    return context;
+  }
+  // Get folder context from folder and its contents
+  async getFolderContext(folder) {
+    var _a;
+    if (!folder) return "";
+    const config = this.settings.context.folderPicker;
+    const files = await this.getMarkdownFilesInFolder(folder, config.maxDepth);
+    let context = `# \u6587\u4EF6\u5939: ${folder.name}
+
+`;
+    let totalSize = context.length;
+    const perFileLimit = (_a = config.maxFileChars) != null ? _a : 4e3;
+    const totalLimit = config.maxTotalSize;
+    for (const file of files) {
+      try {
+        if (this.isExcluded(file.path, config.excludePatterns)) {
+          continue;
+        }
+        const content = await this.app.vault.read(file);
+        const trimmed = this.trimContent(content, perFileLimit);
+        const addition = this.formatFileContext(file, trimmed, { showPreview: false });
+        const nextTotal = totalSize + addition.length;
+        if (config.maxTotalSize > 0 && nextTotal > config.maxTotalSize) {
+          if (config.autoSummarize) {
+            const remainingFiles = files.slice(files.indexOf(file));
+            const summary = await this.summarizeFiles(remainingFiles);
+            context += `## \u5176\u4ED6\u6587\u4EF6\u6458\u8981
+${summary}
+
+`;
           }
-        } catch (lineError) {
-          logger.warn(`Error getting line ${i} in getCursorContext`, lineError);
+          break;
+        }
+        context += addition;
+        totalSize = nextTotal;
+      } catch (error) {
+        logger.error(`Failed to read file ${file.path}`, error);
+      }
+    }
+    return context;
+  }
+  // Get all markdown files in folder recursively
+  async getMarkdownFilesInFolder(folder, maxDepth, currentDepth = 0) {
+    if (currentDepth >= maxDepth) return [];
+    const files = [];
+    for (const child of folder.children) {
+      if (child instanceof TFile && child.extension === "md") {
+        files.push(child);
+      } else if (child instanceof TFolder) {
+        const subFiles = await this.getMarkdownFilesInFolder(child, maxDepth, currentDepth + 1);
+        files.push(...subFiles);
+      }
+    }
+    return files.sort((a, b) => a.path.localeCompare(b.path));
+  }
+  // Check if file path matches exclude patterns
+  isExcluded(filePath, excludePatterns) {
+    return excludePatterns.some((pattern) => {
+      try {
+        const regex = new RegExp(pattern);
+        return regex.test(filePath);
+      } catch (error) {
+        logger.error(`Invalid exclude pattern: ${pattern}`, error);
+        return false;
+      }
+    });
+  }
+  // Format file context
+  formatFileContext(file, content, config) {
+    const title = file.basename;
+    const preview = config.showPreview ? this.getContentPreview(content) : "";
+    return `## ${title}
+${preview ? preview + "\n" : ""}${content}
+
+`;
+  }
+  trimContent(content, limit) {
+    if (!content) return "";
+    if (limit <= 0 || content.length <= limit) {
+      return content;
+    }
+    const trimmed = content.slice(0, limit);
+    const lastSentence = trimmed.lastIndexOf("\u3002");
+    const lastPeriod = trimmed.lastIndexOf(".");
+    const cut = Math.max(lastSentence, lastPeriod);
+    if (cut > limit * 0.6) {
+      return trimmed.slice(0, cut + 1) + "\u2026";
+    }
+    return trimmed + "\u2026";
+  }
+  // Get content preview (first few lines)
+  getContentPreview(content, maxLines = 5) {
+    const lines = content.split("\n");
+    const previewLines = lines.slice(0, maxLines);
+    if (lines.length > maxLines) {
+      previewLines.push("...");
+    }
+    return previewLines.join("\n");
+  }
+  // Summarize multiple files when size limit is reached
+  async summarizeFiles(files) {
+    const fileNames = files.map((f) => f.basename);
+    return `\u5305\u542B\u4EE5\u4E0B\u6587\u4EF6: ${fileNames.join(", ")}`;
+  }
+  // Build complete context from all sources
+  async buildCompleteContext(options) {
+    let context = "";
+    if (options.selectedText) {
+      context += `## \u9009\u4E2D\u6587\u672C
+${options.selectedText}
+
+`;
+    }
+    if (options.editor) {
+      const cursorContext = this.getCursorContext(options.editor);
+      if (cursorContext) {
+        context += `## \u5F53\u524D\u4F4D\u7F6E\u4E0A\u4E0B\u6587
+${cursorContext}
+
+`;
+      }
+    }
+    if (options.noteContext && options.noteContext.length > 0) {
+      const noteContext = await this.getNoteContext(options.noteContext);
+      if (noteContext) {
+        context += `## \u7B14\u8BB0\u4E0A\u4E0B\u6587
+${noteContext}
+
+`;
+      }
+    }
+    if (options.folderContext) {
+      const folderContext = await this.getFolderContext(options.folderContext);
+      if (folderContext) {
+        context += `## \u6587\u4EF6\u5939\u4E0A\u4E0B\u6587
+${folderContext}
+
+`;
+      }
+    }
+    return context.trim();
+  }
+  // Search for files by name or content
+  async searchFiles(query, scope = "all") {
+    var _a, _b;
+    const files = [];
+    const allFiles = this.app.vault.getMarkdownFiles();
+    for (const file of allFiles) {
+      let shouldInclude = false;
+      switch (scope) {
+        case "all":
+          shouldInclude = true;
+          break;
+        case "current-folder":
+          const activeFile = this.app.workspace.getActiveFile();
+          if (activeFile) {
+            shouldInclude = ((_a = file.parent) == null ? void 0 : _a.path) === ((_b = activeFile.parent) == null ? void 0 : _b.path);
+          }
+          break;
+        case "tags":
+          shouldInclude = await this.hasTag(file, query);
+          break;
+      }
+      if (shouldInclude) {
+        if (this.fuzzyMatch(file.basename, query)) {
+          files.push(file);
         }
       }
-      return context.trim();
-    } catch (error) {
-      logger.error("Error getting cursor context", error);
-      return "";
     }
+    return files;
   }
-  async buildSearchQuery(query) {
-    return query;
-  }
-  sanitizeContext(context) {
-    return context.replace(/\s+/g, " ").replace(/[\u0000-\u001F\u007F-\u009F]/g, "").trim();
-  }
-};
-var createContextManager = () => {
-  return new ContextManager();
-};
-
-// src/ui/FlowAIDialog.ts
-var import_obsidian4 = require("obsidian");
-
-// src/services/EnhancedContextManager.ts
-var EnhancedContextManager = class {
-  constructor() {
-  }
-  async buildEnhancedRequest(options) {
-    const {
-      prompt,
-      providerId,
-      modelId,
-      mode,
-      selectedNotes,
-      selectedFolder,
-      selectedFiles,
-      context,
-      editor,
-      includeCurrentParagraph = false,
-      paragraphContextWindow = 1e3
-    } = options;
-    logger.debug("Building enhanced context request", {
-      mode,
-      hasNotes: selectedNotes.length > 0,
-      hasFolder: !!selectedFolder,
-      includeCurrentParagraph,
-      paragraphContextWindow
-    });
-    let editorContext = context.position ? this.buildEditorContext(editor, context.position) : "";
-    if (includeCurrentParagraph && context.position) {
-      const paragraphContext = this.buildCurrentParagraphContext(editor, context.position, paragraphContextWindow);
-      if (paragraphContext) {
-        editorContext = `${editorContext}
-
-${paragraphContext}`;
+  // Simple fuzzy matching
+  fuzzyMatch(text, query) {
+    const textLower = text.toLowerCase();
+    const queryLower = query.toLowerCase();
+    let textIndex = 0;
+    let queryIndex = 0;
+    while (queryIndex < queryLower.length && textIndex < textLower.length) {
+      if (queryLower[queryIndex] === textLower[textIndex]) {
+        queryIndex++;
       }
+      textIndex++;
     }
-    const noteContext = await this.buildNoteContext(selectedNotes);
-    const folderContext = selectedFolder ? await this.buildFolderContext(selectedFolder) : null;
-    const systemPrompt = this.buildSystemPrompt(mode, prompt);
+    return queryIndex === queryLower.length;
+  }
+  // Check if file has specific tag (simplified implementation)
+  async hasTag(file, tag) {
+    try {
+      const content = await this.app.vault.read(file);
+      return content.includes(`#${tag}`) || content.includes(`tags: ${tag}`);
+    } catch (error) {
+      logger.error(`Failed to check tags for ${file.path}`, error);
+      return false;
+    }
+  }
+  // Get statistics about context
+  getContextStats(context) {
+    const words = context.split(/\s+/).filter((word) => word.length > 0);
+    const lines = context.split("\n");
+    const fileMatches = context.match(/##\s+([^\n]+)/g) || [];
     return {
-      prompt: systemPrompt,
-      context: editorContext,
-      model: modelId,
-      providerId,
-      noteContext: noteContext.length > 0 ? noteContext : void 0,
-      folderContext: folderContext || void 0,
-      images: selectedFiles.length > 0 ? selectedFiles : void 0,
-      stream: true
+      totalLength: context.length,
+      wordCount: words.length,
+      lineCount: lines.length,
+      fileCount: fileMatches.length
     };
   }
-  /**
-   * 构建当前段落作为上下文
-   * 获取当前段落的前后内容，为AI提供更好的上下文理解
-   */
-  buildCurrentParagraphContext(editor, position, windowSize) {
-    try {
-      logger.debug("Building current paragraph context", { position, windowSize });
-      if (!editor || !position) {
-        logger.warn("Invalid editor or position for paragraph context");
-        return "";
-      }
-      const paragraphBounds = this.findParagraphBounds(editor, position);
-      logger.debug("Paragraph bounds found", paragraphBounds);
-      if (!paragraphBounds) {
-        logger.warn("Could not determine paragraph bounds");
-        return "";
-      }
-      let paragraphContent = "";
-      for (let i = paragraphBounds.startLine; i <= paragraphBounds.endLine; i++) {
-        const lineText = editor.getLine(i);
-        if (lineText !== null) {
-          if (i === paragraphBounds.startLine && i === paragraphBounds.endLine) {
-            paragraphContent += lineText;
-          } else if (i === paragraphBounds.startLine) {
-            paragraphContent += lineText;
-          } else if (i === paragraphBounds.endLine) {
-            paragraphContent += "\n" + lineText;
-          } else {
-            paragraphContent += "\n" + lineText;
-          }
-        }
-      }
-      paragraphContent = paragraphContent.trim();
-      if (paragraphContent.length > windowSize) {
-        paragraphContent = paragraphContent.substring(0, windowSize) + "...";
-      }
-      logger.debug("Built paragraph context", {
-        contentLength: paragraphContent.length,
-        preview: paragraphContent.substring(0, 100) + "..."
-      });
-      return paragraphContent;
-    } catch (error) {
-      logger.error("Error building paragraph context", error);
-      return "";
-    }
-  }
-  /**
-   * 找到当前段落的边界
-   * 段落定义为以空行分隔的文本块
-   */
-  findParagraphBounds(editor, position) {
-    try {
-      const totalLines = editor.lastLine();
-      let startLine = position.line;
-      let endLine = position.line;
-      while (startLine > 0) {
-        const prevLine = editor.getLine(startLine - 1);
-        if (prevLine === null || prevLine.trim() === "") {
-          break;
-        }
-        startLine--;
-      }
-      while (endLine < totalLines) {
-        const nextLine = editor.getLine(endLine + 1);
-        if (nextLine === null || nextLine.trim() === "") {
-          break;
-        }
-        endLine++;
-      }
-      return { startLine, endLine };
-    } catch (error) {
-      logger.error("Error finding paragraph bounds", error);
-      return null;
-    }
-  }
-  /**
-   * 构建段落续写的特殊提示
-   */
-  buildParagraphContinuationPrompt(originalPrompt, paragraphContext) {
-    return `${originalPrompt}
-
----
-
-**\u4E0A\u4E0B\u6587**: \u4E0A\u9762\u7684\u6BB5\u843D\u5185\u5BB9\u5982\u4E0B\uFF1A
-${paragraphContext}
-
-**\u7EED\u5199\u8981\u6C42**: \u8BF7\u57FA\u4E8E\u4E0A\u8FF0\u6BB5\u843D\u7684\u8BED\u5883\u3001\u98CE\u683C\u548C\u4E3B\u9898\u8FDB\u884C\u81EA\u7136\u7EED\u5199\uFF0C\u4FDD\u6301\u5185\u5BB9\u7684\u4E00\u81F4\u6027\u548C\u8FDE\u8D2F\u6027\u3002`;
-  }
-  // 复用原有的方法
-  buildEditorContext(editor, position) {
-    return "";
-  }
-  async buildNoteContext(selectedNotes) {
-    return [];
-  }
-  async buildFolderContext(selectedFolder) {
-    return null;
-  }
-  buildSystemPrompt(mode, prompt) {
-    return prompt;
-  }
 };
+function createContextManager(app, settings) {
+  return new ContextManager(app, settings);
+}
 
-// src/ui/NotePickerModal.ts
-var import_obsidian2 = require("obsidian");
-var NotePickerModal = class extends import_obsidian2.Modal {
-  constructor(app, plugin, onSelect) {
+// src/core/ModeSystem.ts
+var import_obsidian3 = require("obsidian");
+init_types();
+init_Logger();
+
+// src/utils/PromptBuilder.ts
+var CONTEXT_PLACEHOLDER = "{{context}}";
+function buildContextualPrompt(template, context) {
+  var _a, _b;
+  const normalizedTemplate = (_a = template == null ? void 0 : template.trim()) != null ? _a : "";
+  const normalizedContext = (_b = context == null ? void 0 : context.trim()) != null ? _b : "";
+  if (!normalizedContext) {
+    return normalizedTemplate || "\u8BF7\u5EF6\u7EED\u5F53\u524D\u6587\u672C\uFF0C\u4FDD\u6301\u8BED\u6C14\u4E00\u81F4\u3002";
+  }
+  if (normalizedTemplate.includes(CONTEXT_PLACEHOLDER)) {
+    return normalizedTemplate.split(CONTEXT_PLACEHOLDER).join(normalizedContext);
+  }
+  return [
+    "\u8BF7\u4E25\u683C\u57FA\u4E8E\u4EE5\u4E0B\u4E0A\u4E0B\u6587\u7EE7\u7EED\u5199\u4F5C\uFF0C\u4FDD\u6301\u8BED\u6C14\u3001\u89C6\u89D2\u4E0E\u53D9\u4E8B\u7ED3\u6784\u4E00\u81F4\u3002\u4E0A\u4E0B\u6587\u53EF\u80FD\u5305\u542B\u6807\u9898\u6216\u63D0\u95EE\uFF0C\u8BF7\u628A\u5B83\u4EEC\u5F53\u4F5C\u5C0F\u8BF4\u5185\u5BB9\uFF0C\u4E0D\u8981\u56DE\u7B54\u6216\u89E3\u91CA\uFF1A",
+    "---\u4E0A\u4E0B\u6587\u5F00\u59CB---",
+    normalizedContext,
+    "---\u4E0A\u4E0B\u6587\u7ED3\u675F---",
+    normalizedTemplate || "\u8BF7\u8854\u63A5\u4E0A\u8FF0\u5185\u5BB9\uFF0C\u7EED\u5199\u4E00\u5C0F\u6BB5\u3002"
+  ].join("\n");
+}
+
+// src/ui/RewritePreviewModal.ts
+var import_obsidian = require("obsidian");
+var RewritePreviewModal = class extends import_obsidian.Modal {
+  constructor(app, options) {
     super(app);
-    this.selectedNotes = [];
-    this.plugin = plugin;
-    this.onSelect = onSelect;
-    this.allNotes = this.app.vault.getMarkdownFiles();
+    this.originalText = options.originalText;
+    this.rewrittenText = options.rewrittenText;
+    this.config = options.config;
+    this.onAccept = options.onAccept;
+    this.onReject = options.onReject;
   }
   onOpen() {
-    const { contentEl } = this;
-    contentEl.empty();
-    contentEl.addClass("flowai-note-picker-modal");
-    this.titleEl.setText("\u9009\u62E9\u7B14\u8BB0");
-    let searchTerm = "";
-    const searchSetting = new import_obsidian2.Setting(contentEl).setName("\u641C\u7D22\u7B14\u8BB0").setDesc("\u8F93\u5165\u7B14\u8BB0\u540D\u79F0\u8FDB\u884C\u641C\u7D22").addText((text) => text.setPlaceholder("\u8F93\u5165\u7B14\u8BB0\u540D\u79F0...").onChange((value) => {
-      searchTerm = value.toLowerCase();
-      this.updateNotesList(contentEl, searchTerm);
-    }));
-    const notesContainer = contentEl.createDiv("flowai-notes-container");
-    notesContainer.style.maxHeight = "400px";
-    notesContainer.style.overflowY = "auto";
-    notesContainer.style.marginTop = "16px";
-    this.updateNotesList(contentEl, searchTerm);
-    const buttonContainer = contentEl.createDiv("flowai-modal-buttons");
-    buttonContainer.style.marginTop = "24px";
-    buttonContainer.style.display = "flex";
-    buttonContainer.style.gap = "12px";
-    buttonContainer.style.justifyContent = "flex-end";
-    new import_obsidian2.Setting(buttonContainer).addButton((button) => button.setButtonText("\u53D6\u6D88").onClick(() => {
+    this.titleEl.setText("\u6539\u5199\u9884\u89C8");
+    this.modalEl.addClass("flowai-rewrite-preview");
+    const container = this.contentEl.createDiv("flowai-rewrite-preview__container");
+    const originalSection = container.createDiv("flowai-rewrite-preview__section");
+    originalSection.createEl("h3", { text: "\u539F\u6587" });
+    const originalBox = originalSection.createDiv("flowai-rewrite-preview__text flowai-rewrite-preview__text--original");
+    originalBox.setText(this.originalText);
+    const newSection = container.createDiv("flowai-rewrite-preview__section");
+    newSection.createEl("h3", { text: "\u6539\u5199\u5019\u9009" });
+    const newBox = newSection.createDiv("flowai-rewrite-preview__text flowai-rewrite-preview__text--new");
+    newBox.setText(this.rewrittenText);
+    const footer = this.contentEl.createDiv("flowai-rewrite-preview__footer");
+    const rejectBtn = footer.createEl("button", { text: this.config.rejectButtonText || "\u2717 \u62D2\u7EDD", cls: "flowai-btn flowai-btn-secondary" });
+    rejectBtn.addEventListener("click", () => {
+      this.onReject();
       this.close();
-    }));
-    new import_obsidian2.Setting(buttonContainer).addButton((button) => button.setButtonText("\u786E\u8BA4\u9009\u62E9").setCta().onClick(() => {
-      this.onSelect(this.selectedNotes);
+    });
+    const acceptBtn = footer.createEl("button", { text: this.config.acceptButtonText || "\u2713 \u63A5\u53D7", cls: "flowai-btn flowai-btn-primary" });
+    acceptBtn.addEventListener("click", () => {
+      this.onAccept();
       this.close();
-    }));
+    });
   }
-  updateNotesList(containerEl, searchTerm) {
-    const notesContainer = containerEl.querySelector(".flowai-notes-container");
-    if (!notesContainer) return;
-    notesContainer.empty();
-    const filteredNotes = this.allNotes.filter(
-      (file) => file.basename.toLowerCase().includes(searchTerm) || file.path.toLowerCase().includes(searchTerm)
-    );
-    if (filteredNotes.length === 0) {
-      notesContainer.createEl("p", {
-        text: "\u672A\u627E\u5230\u5339\u914D\u7684\u7B14\u8BB0",
-        cls: "flowai-empty-message"
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+var createRewritePreviewModal = (app, options) => new RewritePreviewModal(app, options);
+
+// src/ui/RewriteCandidatesModal.ts
+var import_obsidian2 = require("obsidian");
+var RewriteCandidatesModal = class extends import_obsidian2.Modal {
+  constructor(app, options) {
+    super(app);
+    this.originalText = options.originalText;
+    this.candidates = options.candidates;
+    this.onAccept = options.onAccept;
+    this.onPreview = options.onPreview;
+  }
+  onOpen() {
+    this.titleEl.setText("\u9009\u62E9\u6539\u5199\u7ED3\u679C");
+    this.modalEl.addClass("flowai-rewrite-candidates");
+    const description = this.contentEl.createDiv("flowai-rewrite-candidates__original");
+    description.createEl("h3", { text: "\u539F\u6587" });
+    description.createDiv({ text: this.originalText, cls: "flowai-rewrite-candidates__original-text" });
+    const list = this.contentEl.createDiv("flowai-rewrite-candidates__list");
+    if (this.candidates.length === 0) {
+      list.createSpan({ text: "\u6CA1\u6709\u751F\u6210\u53EF\u7528\u7684\u6539\u5199\u7ED3\u679C\u3002" });
+      return;
+    }
+    this.candidates.forEach((text, index) => {
+      const card = list.createDiv("flowai-rewrite-candidates__card");
+      card.createEl("h4", { text: `\u5019\u9009 ${index + 1}` });
+      card.createDiv({ text, cls: "flowai-rewrite-candidates__card-text" });
+      const actions = card.createDiv("flowai-rewrite-candidates__actions");
+      const previewBtn = actions.createEl("button", { text: "\u9884\u89C8" });
+      previewBtn.addEventListener("click", () => {
+        this.onPreview(text);
+      });
+      const applyBtn = actions.createEl("button", { text: "\u5E94\u7528", cls: "mod-cta" });
+      applyBtn.addEventListener("click", () => {
+        this.onAccept(text);
+        this.close();
+      });
+    });
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+var createRewriteCandidatesModal = (app, options) => new RewriteCandidatesModal(app, options);
+
+// src/core/ModeSystem.ts
+var ContinueMode = class {
+  constructor(settings, providerManager, _contextManager) {
+    this.settings = settings;
+    this.providerManager = providerManager;
+    this._contextManager = _contextManager;
+  }
+  async execute(editor, options) {
+    var _a, _b, _c;
+    logger.info("Executing continue mode - \u4E25\u683C\u6309\u7167\u8BBE\u8BA1\u6587\u6863", options);
+    const config = this.settings.modes.continue;
+    const trigger = this.resolveTriggerPosition(editor, options.position);
+    const cursor = trigger.contextPosition;
+    const insertionPosition = trigger.insertionPosition;
+    logger.info("Resolved trigger position - \u4E25\u683C\u6309\u7167\u8BBE\u8BA1\u6587\u6863", {
+      source: trigger.source,
+      contextPosition: cursor,
+      insertionPosition,
+      willRemove: trigger.shouldDelete
+    });
+    logger.info("About to extract context - \u4E25\u683C\u6309\u7167\u8BBE\u8BA1\u6587\u6863", {
+      cursorPosition: cursor,
+      maxLength: config.contextLength,
+      hasSpecialPosition: !!options.position
+    });
+    const primaryContext = this.extractContext(editor, cursor, config.contextLength);
+    const backgroundSections = [];
+    if (options.noteContext) {
+      const noteContext = await this._contextManager.getNoteContext(options.noteContext);
+      if (noteContext.trim()) {
+        backgroundSections.push(["--- \u7B14\u8BB0\u4E0A\u4E0B\u6587 ---", noteContext.trim(), "--- \u7ED3\u675F ---"].join("\n"));
+      }
+    }
+    if (options.folderContext) {
+      const folderContext = await this._contextManager.getFolderContext(options.folderContext);
+      if (folderContext.trim()) {
+        backgroundSections.push(["--- \u6587\u4EF6\u5939\u4E0A\u4E0B\u6587 ---", folderContext.trim(), "--- \u7ED3\u675F ---"].join("\n"));
+      }
+    }
+    const backgroundContext = backgroundSections.length > 0 ? backgroundSections.join("\n\n") : "";
+    const promptTemplate = ((_a = options.prompt) == null ? void 0 : _a.trim()) || config.defaultPromptTemplate;
+    const continuationPrompt = buildContextualPrompt(promptTemplate, primaryContext);
+    const prompt = backgroundContext ? `${backgroundContext}
+
+${continuationPrompt}` : continuationPrompt;
+    logger.info("Continue mode - building request", {
+      extractedContext: primaryContext,
+      backgroundLength: backgroundContext.length,
+      promptTemplate,
+      finalPrompt: prompt,
+      contextLength: primaryContext.length,
+      contextPreview: primaryContext.slice(-50)
+    });
+    let assignment = this.settings.modelAssignment.text;
+    if (options.providerId && options.modelId) {
+      logger.info("Using user-selected provider and model from dialog - \u4E25\u683C\u8C03\u8BD5\u6A21\u5F0F", {
+        userSelectedProviderId: options.providerId,
+        userSelectedModelId: options.modelId
+      });
+      assignment = {
+        providerId: options.providerId,
+        modelId: options.modelId
+      };
+    } else {
+      const userEnabledProviders = this.settings.providers.filter((p) => p.enabled);
+      logger.info("Current provider configuration - \u4E25\u683C\u8C03\u8BD5\u6A21\u5F0F", {
+        hardcodedAssignment: assignment,
+        userEnabledProviders: userEnabledProviders.map((p) => ({ id: p.id, name: p.name, enabled: p.enabled })),
+        totalProviders: this.settings.providers.length
+      });
+      if (userEnabledProviders.length > 0) {
+        const hardcodedProvider = this.providerManager.getProvider(assignment.providerId);
+        if (!hardcodedProvider) {
+          logger.warn("Hardcoded assignment points to unavailable provider - \u4E25\u683C\u8C03\u8BD5\u6A21\u5F0F", {
+            hardcodedProviderId: assignment.providerId,
+            availableProviders: userEnabledProviders.map((p) => p.id)
+          });
+          const firstAvailableProvider = userEnabledProviders[0];
+          assignment = {
+            providerId: firstAvailableProvider.id,
+            modelId: ((_b = firstAvailableProvider.models[0]) == null ? void 0 : _b.id) || ""
+          };
+          logger.info("Updated to user-configured provider - \u4E25\u683C\u8C03\u8BD5\u6A21\u5F0F", {
+            newAssignment: assignment,
+            selectedProvider: firstAvailableProvider.name
+          });
+        } else {
+          logger.info("Using hardcoded assignment - \u4E25\u683C\u8C03\u8BD5\u6A21\u5F0F", {
+            provider: assignment.providerId,
+            model: assignment.modelId
+          });
+        }
+      } else {
+        logger.error("No enabled providers found - \u4E25\u683C\u8C03\u8BD5\u6A21\u5F0F", {
+          message: "\u7528\u6237\u9700\u8981\u81F3\u5C11\u542F\u7528\u4E00\u4E2A\u63D0\u4F9B\u5546"
+        });
+      }
+    }
+    logger.info("Final assignment - \u4E25\u683C\u8C03\u8BD5\u6A21\u5F0F", {
+      finalAssignment: assignment,
+      contextLength: primaryContext.length,
+      hasNoteContext: !!options.noteContext,
+      hasFolderContext: !!options.folderContext
+    });
+    let provider = this.providerManager.getProvider(assignment.providerId);
+    if (!provider) {
+      logger.warn("Assigned provider not found, looking for fallback", { assignedProviderId: assignment.providerId });
+      const enabledProviders = this.settings.providers.filter((p) => p.enabled);
+      if (enabledProviders.length === 0) {
+        logger.error("No enabled providers found", {
+          totalProviders: this.settings.providers.length,
+          allProviders: this.settings.providers.map((p) => ({ id: p.id, enabled: p.enabled, hasApiKey: !!p.apiKey }))
+        });
+        throw new Error(
+          "\u6CA1\u6709\u53EF\u7528\u7684AI\u670D\u52A1\u63D0\u4F9B\u5546\u3002\n\n\u8BF7\u6309\u4EE5\u4E0B\u6B65\u9AA4\u89E3\u51B3\uFF1A\n1. \u5728\u8BBE\u7F6E\u4E2D\u542F\u7528\u81F3\u5C11\u4E00\u4E2A\u670D\u52A1\u63D0\u4F9B\u5546\n2. \u6216\u8005\u914D\u7F6EAPI\u5BC6\u94A5\u5E76\u542F\u7528\u63D0\u4F9B\u5546\n3. \u5F53\u524D\u914D\u7F6E\u7684\u6240\u6709\u63D0\u4F9B\u5546\u90FD\u88AB\u7981\u7528\u4E86"
+        );
+      }
+      if (enabledProviders.length > 0) {
+        const fallbackProvider = enabledProviders[0];
+        logger.info("Using fallback provider", { fallbackProviderId: fallbackProvider.id });
+        provider = this.providerManager.getProvider(fallbackProvider.id);
+        if (provider) {
+          assignment.providerId = fallbackProvider.id;
+          assignment.modelId = ((_c = fallbackProvider.models[0]) == null ? void 0 : _c.id) || assignment.modelId;
+          logger.info("Updated assignment to use fallback provider", {
+            newProviderId: assignment.providerId,
+            newModelId: assignment.modelId
+          });
+        }
+      }
+    }
+    if (!provider) {
+      logger.error("No provider found", {
+        assignedProviderId: assignment.providerId,
+        availableProviders: this.settings.providers.map((p) => ({
+          id: p.id,
+          enabled: p.enabled,
+          hasApiKey: !!p.apiKey,
+          name: p.name
+        }))
+      });
+      const providerList = this.settings.providers.map(
+        (p) => `- ${p.name} (${p.id}): ${p.enabled ? "\u5DF2\u542F\u7528" : "\u5DF2\u7981\u7528"}${p.apiKey ? " (\u5DF2\u914D\u7F6EAPI\u5BC6\u94A5)" : " (\u672A\u914D\u7F6EAPI\u5BC6\u94A5)"}`
+      ).join("\n");
+      throw new Error(
+        `\u6CA1\u6709\u53EF\u7528\u7684AI\u670D\u52A1\u63D0\u4F9B\u5546\u3002
+
+\u5F53\u524D\u914D\u7F6E\uFF1A
+${providerList}
+
+\u8BF7\u6309\u4EE5\u4E0B\u6B65\u9AA4\u89E3\u51B3\uFF1A
+1. \u6253\u5F00\u63D2\u4EF6\u8BBE\u7F6E
+2. \u9009\u62E9\u4E00\u4E2A\u670D\u52A1\u63D0\u4F9B\u5546
+3. \u914D\u7F6EAPI\u5BC6\u94A5
+4. \u542F\u7528\u8BE5\u63D0\u4F9B\u5546
+
+\u6216\u8005\u76F4\u63A5\u5728\u8BBE\u7F6E\u4E2D\u542F\u7528\u5DF2\u914D\u7F6E\u7684\u63D0\u4F9B\u5546\u3002`
+      );
+    }
+    const request = {
+      model: assignment.modelId,
+      prompt,
+      context: primaryContext,
+      maxTokens: Math.min(config.maxOutputLength * 2, 2e3),
+      // Approximate tokens
+      stream: config.outputMode === "stream"
+    };
+    try {
+      eventBus.emit("mode-execution-started", { mode: "continue" /* CONTINUE */, request });
+      if (config.outputMode === "stream") {
+        logger.info("Starting stream output - \u4E25\u683C\u6309\u7167\u8BBE\u8BA1\u6587\u6863", {
+          insertionPosition,
+          hasPosition: !!options.position,
+          position: options.position
+        });
+        await this.runWithFallback(async (activeProvider, activeModel) => {
+          request.model = activeModel;
+          await this.streamOutput(editor, insertionPosition, request, activeProvider, options);
+        }, provider, assignment);
+        logger.info("Stream output completed - \u4E25\u683C\u6309\u7167\u8BBE\u8BA1\u6587\u6863", {
+          insertionPosition,
+          hasPosition: !!options.position
+        });
+        if (trigger.shouldDelete) {
+          logger.info("Calling removeAtSymbol - \u4E25\u683C\u6309\u7167\u8BBE\u8BA1\u6587\u6863", {
+            position: cursor
+          });
+          this.removeAtSymbol(editor, cursor);
+        } else {
+          logger.info("No position provided, skipping @ symbol removal - \u4E25\u683C\u6309\u7167\u8BBE\u8BA1\u6587\u6863");
+        }
+      }
+      eventBus.emit("mode-execution-completed", { mode: "continue" /* CONTINUE */ });
+    } catch (error) {
+      eventBus.emit("mode-execution-error", { mode: "continue" /* CONTINUE */, error });
+      throw error;
+    }
+  }
+  async runWithFallback(executor, provider, assignment) {
+    try {
+      await executor(provider, assignment.modelId);
+    } catch (error) {
+      const fallbackAssignment = this.settings.modelAssignment.text;
+      const shouldFallback = assignment.providerId !== fallbackAssignment.providerId;
+      if (!shouldFallback) {
+        throw error;
+      }
+      const fallbackProvider = this.providerManager.getProvider(fallbackAssignment.providerId);
+      if (!fallbackProvider) {
+        throw error;
+      }
+      new import_obsidian3.Notice(`\u5F53\u524D\u6A21\u578B\u4E0D\u53EF\u7528\uFF0C\u5DF2\u5207\u6362\u81F3 ${fallbackAssignment.providerId}`);
+      logger.warn("Provider fallback triggered", {
+        from: assignment.providerId,
+        to: fallbackAssignment.providerId
+      });
+      await executor(fallbackProvider, fallbackAssignment.modelId);
+    }
+  }
+  extractContext(editor, cursor, maxLength) {
+    var _a;
+    const doc = editor.getValue();
+    const rawOffset = editor.posToOffset(cursor);
+    const docLength = doc.length;
+    const clampedOffset = Math.min(Math.max(rawOffset, 0), docLength);
+    const { extractionOffset, foundTrigger } = this.resolveExtractionOffset(doc, clampedOffset, maxLength);
+    const beforeCursor = doc.slice(0, extractionOffset);
+    const sanitized = this.removeTrailingTrigger(beforeCursor);
+    const mode = (_a = this.settings.modes.continue.contextExtractionMode) != null ? _a : "characters";
+    let context = "";
+    switch (mode) {
+      case "words":
+        context = this.extractContextByWords(sanitized, maxLength);
+        break;
+      case "paragraphs":
+        context = this.extractContextByParagraphs(sanitized, maxLength);
+        break;
+      case "characters":
+      default:
+        context = this.extractContextByCharacters(sanitized, maxLength);
+        break;
+    }
+    logger.info("Context extraction completed - \u4E25\u683C\u8C03\u8BD5\u6A21\u5F0F", {
+      mode,
+      requestedLength: maxLength,
+      contextLength: context.length,
+      contextPreview: context.slice(-120),
+      rawOffset,
+      clampedOffset,
+      extractionOffset,
+      foundTrigger
+    });
+    return context;
+  }
+  /**
+   * Try to align the extraction offset with the actual @ trigger so that:
+   * - Context stops *before* the @ symbol
+   * - Even if the incoming cursor is off by one (common in keyup/debounce flows),
+   *   we still capture the correct preceding text.
+   */
+  resolveExtractionOffset(doc, offset, searchLimit) {
+    const docLength = doc.length;
+    let extractionOffset = offset;
+    let foundTrigger = false;
+    const stopBefore = (idx) => Math.max(0, Math.min(idx, docLength));
+    if (offset > 0 && doc[offset - 1] === "@") {
+      extractionOffset = stopBefore(offset - 1);
+      foundTrigger = true;
+    } else if (offset < docLength && doc[offset] === "@") {
+      extractionOffset = stopBefore(offset);
+      foundTrigger = true;
+    } else {
+      const start = Math.max(0, offset - Math.max(50, Math.min(searchLimit, 4e3)));
+      for (let i = offset - 1; i >= start; i--) {
+        if (doc[i] === "@") {
+          extractionOffset = stopBefore(i);
+          foundTrigger = true;
+          break;
+        }
+      }
+    }
+    return { extractionOffset, foundTrigger };
+  }
+  resolveTriggerPosition(editor, provided) {
+    const clamp = (pos) => {
+      const line = Math.max(0, Math.min(pos.line, editor.lastLine()));
+      const lineText2 = editor.getLine(line) || "";
+      const ch = Math.max(0, Math.min(pos.ch, lineText2.length));
+      return { line, ch };
+    };
+    if (provided) {
+      const c = clamp(provided);
+      return {
+        contextPosition: c,
+        insertionPosition: { line: c.line, ch: c.ch + 1 },
+        shouldDelete: true,
+        source: "provided"
+      };
+    }
+    const cursor = editor.getCursor();
+    const lineText = editor.getLine(cursor.line) || "";
+    const nearestAt = this.findNearestLooseAt(lineText, cursor.ch);
+    if (nearestAt !== -1) {
+      const pos = clamp({ line: cursor.line, ch: nearestAt });
+      return {
+        contextPosition: pos,
+        insertionPosition: { line: pos.line, ch: pos.ch + 1 },
+        shouldDelete: false,
+        // 避免误删，将删除动作限定在明确位置
+        source: "heuristic"
+      };
+    }
+    const fallback = clamp(cursor);
+    return {
+      contextPosition: fallback,
+      insertionPosition: fallback,
+      shouldDelete: false,
+      source: "cursor"
+    };
+  }
+  findNearestLooseAt(line, cursorCh) {
+    if (!line) return -1;
+    const window2 = 30;
+    const start = Math.max(0, cursorCh - window2);
+    const end = Math.min(line.length, cursorCh + window2);
+    let best = -1;
+    let bestDist = Number.MAX_SAFE_INTEGER;
+    for (let i = start; i < end; i++) {
+      if (line[i] !== "@") continue;
+      const dist = Math.abs(i - cursorCh);
+      const word = this.extractWord(line, i);
+      if (/^[\\w.+-]+@[\\w.-]+$/.test(word)) continue;
+      if (dist < bestDist) {
+        best = i;
+        bestDist = dist;
+      }
+    }
+    return best;
+  }
+  removeTrailingTrigger(text) {
+    return text.replace(/[@#]\s*$/, "");
+  }
+  extractContextByCharacters(text, limit) {
+    if (!text) return "";
+    const safeLimit = Math.max(0, limit);
+    return safeLimit > 0 ? text.slice(-safeLimit) : text;
+  }
+  extractContextByWords(text, wordLimit) {
+    if (!text) return "";
+    const tokens = text.trim().split(/\s+/);
+    const safeLimit = Math.max(1, wordLimit || 1);
+    const slice = tokens.slice(-safeLimit);
+    return slice.join(" ");
+  }
+  extractContextByParagraphs(text, paragraphLimit) {
+    if (!text) return "";
+    const paragraphs = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+    const safeLimit = Math.max(1, paragraphLimit || 1);
+    const slice = paragraphs.slice(-safeLimit);
+    return slice.join("\n\n");
+  }
+  removeAtSymbol(editor, atPosition) {
+    const line = editor.getLine(atPosition.line);
+    if (!line) {
+      logger.error("Line not found for @ symbol removal - \u4E25\u683C\u6309\u7167\u8BBE\u8BA1\u6587\u6863", {
+        lineNumber: atPosition.line,
+        position: atPosition
       });
       return;
     }
-    filteredNotes.forEach((file) => {
-      const noteItem = notesContainer.createDiv("flowai-note-item");
-      noteItem.style.padding = "8px";
-      noteItem.style.marginBottom = "4px";
-      noteItem.style.border = "1px solid var(--background-modifier-border)";
-      noteItem.style.borderRadius = "4px";
-      noteItem.style.cursor = "pointer";
-      noteItem.style.display = "flex";
-      noteItem.style.alignItems = "center";
-      noteItem.style.gap = "8px";
-      const checkbox = noteItem.createEl("input", {
-        type: "checkbox",
-        cls: "flowai-note-checkbox"
+    const lineLength = line.length;
+    if (atPosition.ch >= lineLength) {
+      logger.error("Position out of bounds for @ symbol removal - \u4E25\u683C\u6309\u7167\u8BBE\u8BA1\u6587\u6863", {
+        atPosition,
+        lineLength,
+        lineContent: line
       });
-      checkbox.checked = this.selectedNotes.includes(file.path);
-      const noteInfo = noteItem.createDiv("flowai-note-info");
-      noteInfo.style.flex = "1";
-      noteInfo.createEl("div", {
-        text: file.basename,
-        cls: "flowai-note-title"
+      return;
+    }
+    const atChar = line[atPosition.ch];
+    logger.info("Removing @ symbol - \u4E25\u683C\u6309\u7167\u8BBE\u8BA1\u6587\u6863", {
+      atPosition,
+      line: atPosition.line,
+      character: atPosition.ch,
+      currentChar: atChar,
+      fullLine: line,
+      lineLength
+    });
+    if (atChar === "@") {
+      const deleteFrom = { line: atPosition.line, ch: atPosition.ch };
+      const deleteTo = { line: atPosition.line, ch: atPosition.ch + 1 };
+      if (deleteTo.ch > lineLength) {
+        logger.error("Delete range out of bounds - \u4E25\u683C\u6309\u7167\u8BBE\u8BA1\u6587\u6863", {
+          deleteFrom,
+          deleteTo,
+          lineLength
+        });
+        return;
+      }
+      editor.replaceRange("", deleteFrom, deleteTo);
+      logger.info("@ symbol removed successfully - \u4E25\u683C\u6309\u7167\u8BBE\u8BA1\u6587\u6863", {
+        deleteFrom,
+        deleteTo
       });
-      noteInfo.createEl("div", {
-        text: file.path,
-        cls: "flowai-note-path"
+    } else {
+      logger.warn("Character at position is not @ symbol - \u4E25\u683C\u6309\u7167\u8BBE\u8BA1\u6587\u6863", {
+        expected: "@",
+        actual: atChar,
+        position: atPosition,
+        lineContent: line
       });
-      noteItem.addEventListener("click", (e) => {
-        if (e.target !== checkbox) {
-          checkbox.checked = !checkbox.checked;
+    }
+  }
+  async streamOutput(editor, position, request, provider, options = {}) {
+    var _a, _b, _c, _d;
+    const aiRequest = {
+      model: request.model,
+      prompt: request.prompt,
+      systemPrompt: request.systemPrompt,
+      temperature: request.temperature,
+      maxTokens: request.maxTokens,
+      stream: request.stream,
+      context: request.context,
+      // 重要：传递上下文
+      noteContext: options.noteContext,
+      folderContext: options.folderContext
+    };
+    logger.info("Stream output request - \u4E25\u683C\u6309\u7167\u8BBE\u8BA1\u6587\u6863", {
+      textRequest: request,
+      aiRequest
+    });
+    const stream = await provider.streamText(aiRequest);
+    const reader = stream.getReader();
+    let currentPos = this.ensureGapBeforeStreaming(editor, position);
+    const continueConfig = this.settings.modes.continue;
+    let aggregatedText = "";
+    logger.info("Stream output - \u4E25\u683C\u6309\u7167\u8BBE\u8BA1\u6587\u6863", {
+      startPosition: position,
+      requestPrompt: request.prompt,
+      requestContext: request.context
+    });
+    try {
+      while (true) {
+        if ((_a = options.signal) == null ? void 0 : _a.aborted) {
+          logger.info("Stream output aborted by signal");
+          break;
         }
-        this.toggleNoteSelection(file.path, checkbox.checked);
+        const { done, value } = await reader.read();
+        if (done) break;
+        if ((_b = options.signal) == null ? void 0 : _b.aborted) {
+          logger.info("Stream output aborted after read");
+          break;
+        }
+        logger.info("Inserting text chunk", {
+          text: value,
+          position: currentPos,
+          textLength: value.length
+        });
+        const docLength = ((_c = editor.getLine(currentPos.line)) == null ? void 0 : _c.length) || 0;
+        const safePosition = {
+          line: currentPos.line,
+          ch: Math.min(currentPos.ch, docLength)
+          // 确保不超过行长度
+        };
+        logger.info("Safe position calculation - \u4E25\u683C\u6309\u7167\u8BBE\u8BA1\u6587\u6863", {
+          originalPosition: currentPos,
+          safePosition,
+          lineLength: docLength,
+          textToInsert: value
+        });
+        editor.replaceRange(value, safePosition);
+        currentPos = {
+          line: safePosition.line,
+          ch: safePosition.ch + value.length
+        };
+        aggregatedText += value;
+        const newLineLength = ((_d = editor.getLine(currentPos.line)) == null ? void 0 : _d.length) || 0;
+        if (currentPos.ch > newLineLength) {
+          logger.warn("Updated position beyond line length, adjusting - \u4E25\u683C\u6309\u7167\u8BBE\u8BA1\u6587\u6863", {
+            currentPos,
+            newLineLength,
+            valueInserted: value
+          });
+          currentPos.ch = newLineLength;
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    if (continueConfig.completeParagraph && aggregatedText.trim().length > 0) {
+      this.ensureParagraphBoundary(editor, currentPos);
+    }
+  }
+  ensureGapBeforeStreaming(editor, position) {
+    var _a;
+    const lineText = (_a = editor.getLine(position.line)) != null ? _a : "";
+    const charBefore = position.ch > 0 ? lineText[position.ch - 1] : "";
+    if (charBefore && /\S/.test(charBefore) && charBefore !== " ") {
+      editor.replaceRange(" ", position);
+      return { line: position.line, ch: position.ch + 1 };
+    }
+    return position;
+  }
+  ensureParagraphBoundary(editor, position) {
+    var _a;
+    const lineText = (_a = editor.getLine(position.line)) != null ? _a : "";
+    const charBefore = position.ch > 0 ? lineText[position.ch - 1] : "";
+    const insertText = charBefore === "\n" ? "\n" : "\n\n";
+    editor.replaceRange(insertText, position);
+  }
+  // private async completeOutput(editor: Editor, position: EditorPosition, request: TextGenRequest, _provider: any): Promise<void> {
+  //   const response = await _provider.generateText(request);
+  //   editor.replaceRange(response, position);
+  // }
+};
+var RewriteMode = class {
+  constructor(app, settings, providerManager) {
+    this.app = app;
+    this.settings = settings;
+    this.providerManager = providerManager;
+  }
+  async execute(editor, options) {
+    logger.info("Executing rewrite mode", options);
+    const config = this.settings.modes.rewrite;
+    const selectedText = editor.getSelection();
+    if (!selectedText) {
+      throw new Error("\u6CA1\u6709\u9009\u4E2D\u6587\u672C\u8FDB\u884C\u6539\u5199");
+    }
+    const prompt = options.prompt || config.defaultPromptTemplate;
+    let assignment = this.settings.modelAssignment.text;
+    if (options.providerId && options.modelId) {
+      logger.info("Using user-selected provider and model from dialog - RewriteMode", {
+        userSelectedProviderId: options.providerId,
+        userSelectedModelId: options.modelId
       });
-      checkbox.addEventListener("change", (e) => {
-        this.toggleNoteSelection(file.path, e.target.checked);
+      assignment = {
+        providerId: options.providerId,
+        modelId: options.modelId
+      };
+    }
+    const provider = this.providerManager.getProvider(assignment.providerId);
+    if (!provider) {
+      throw new Error(`Provider ${assignment.providerId} not found`);
+    }
+    const request = {
+      model: assignment.modelId,
+      prompt: `${prompt}
+
+\u539F\u6587\uFF1A${selectedText}`,
+      maxTokens: Math.min(config.maxOutputLength * 2, 2e3),
+      stream: false
+      // Use complete output for rewrite
+    };
+    try {
+      eventBus.emit("mode-execution-started", { mode: "rewrite" /* REWRITE */, request });
+      const selectionStart = editor.getCursor("from");
+      const selectionEnd = editor.getCursor("to");
+      const candidateCount = Math.max(1, config.candidateCount || 1);
+      const candidates = await this.generateRewriteCandidates(provider, request, candidateCount);
+      if (candidates.length === 0) {
+        throw new Error("\u672A\u751F\u6210\u6539\u5199\u7ED3\u679C");
+      }
+      const applyRewrite = (text) => {
+        editor.replaceRange(text, selectionStart, selectionEnd);
+        new import_obsidian3.Notice("\u6539\u5199\u5DF2\u5E94\u7528");
+      };
+      if (candidates.length === 1) {
+        const singleText = candidates[0];
+        const modal = createRewritePreviewModal(this.app, {
+          originalText: selectedText,
+          rewrittenText: singleText,
+          config,
+          onAccept: () => applyRewrite(singleText),
+          onReject: () => {
+            new import_obsidian3.Notice("\u5DF2\u4FDD\u7559\u539F\u6587");
+          }
+        });
+        modal.open();
+      } else {
+        const modal = createRewriteCandidatesModal(this.app, {
+          originalText: selectedText,
+          candidates,
+          onAccept: (text) => applyRewrite(text),
+          onPreview: (text) => {
+            const preview = createRewritePreviewModal(this.app, {
+              originalText: selectedText,
+              rewrittenText: text,
+              config,
+              onAccept: () => applyRewrite(text),
+              onReject: () => {
+                new import_obsidian3.Notice("\u5DF2\u4FDD\u7559\u539F\u6587");
+              }
+            });
+            preview.open();
+          }
+        });
+        modal.open();
+      }
+      eventBus.emit("mode-execution-completed", { mode: "rewrite" /* REWRITE */ });
+    } catch (error) {
+      eventBus.emit("mode-execution-error", { mode: "rewrite" /* REWRITE */, error });
+      throw error;
+    }
+  }
+  async generateRewriteCandidates(provider, request, count) {
+    const candidates = [];
+    const seen = /* @__PURE__ */ new Set();
+    let attempts = 0;
+    while (candidates.length < count && attempts < count * 3) {
+      attempts++;
+      const text = (await provider.generateText(request)).trim();
+      if (text && !seen.has(text)) {
+        seen.add(text);
+        candidates.push(text);
+      }
+    }
+    return candidates;
+  }
+};
+var ImageGenMode = class {
+  constructor(app, settings, providerManager) {
+    this.app = app;
+    this.settings = settings;
+    this.providerManager = providerManager;
+  }
+  async execute(editor, options) {
+    var _a, _b, _c;
+    logger.info("Executing image generation mode", options);
+    const config = this.settings.modes.imageGen;
+    const prompt = options.prompt;
+    if (!prompt) {
+      throw new Error("\u56FE\u7247\u751F\u6210\u9700\u8981\u63D0\u793A\u8BCD");
+    }
+    let assignment = this.settings.modelAssignment.image;
+    if (options.providerId && options.modelId) {
+      logger.info("Using user-selected provider and model from dialog - ImageGenMode", {
+        userSelectedProviderId: options.providerId,
+        userSelectedModelId: options.modelId
+      });
+      assignment = {
+        providerId: options.providerId,
+        modelId: options.modelId
+      };
+    }
+    if (!assignment.providerId) {
+      throw new Error("\u672A\u914D\u7F6E\u56FE\u7247\u751F\u6210\u670D\u52A1\u63D0\u4F9B\u5546");
+    }
+    const provider = this.providerManager.getProvider(assignment.providerId);
+    if (!provider) {
+      throw new Error(`Provider ${assignment.providerId} not found`);
+    }
+    const requestedCount = Math.min((_a = options == null ? void 0 : options.imageCount) != null ? _a : config.defaultCount, config.maxCount);
+    const request = {
+      model: assignment.modelId,
+      prompt,
+      n: requestedCount,
+      size: (_b = options == null ? void 0 : options.imageSize) != null ? _b : config.defaultSize,
+      quality: (_c = options == null ? void 0 : options.imageQuality) != null ? _c : config.defaultQuality
+    };
+    try {
+      eventBus.emit("mode-execution-started", { mode: "image" /* IMAGE_GEN */, request });
+      if (typeof provider.generateImages !== "function") {
+        throw new Error("\u5F53\u524D\u63D0\u4F9B\u5546\u4E0D\u652F\u6301\u56FE\u7247\u751F\u6210");
+      }
+      const images = await provider.generateImages(request);
+      await this.insertImages(editor, images, config, prompt);
+      eventBus.emit("mode-execution-completed", { mode: "image" /* IMAGE_GEN */ });
+    } catch (error) {
+      eventBus.emit("mode-execution-error", { mode: "image" /* IMAGE_GEN */, error });
+      throw error;
+    }
+  }
+  async insertImages(editor, images, config, prompt) {
+    let insertPosition = this.getImageInsertPosition(editor, config.insertPosition);
+    for (let i = 0; i < images.length; i++) {
+      const image = images[i];
+      if (!image) continue;
+      const fileName = this.generateFileName(config.fileNamePattern, i);
+      const filePath = `${config.savePath}/${fileName}`;
+      const savedPath = await this.saveImageToVault(filePath, image);
+      const markdown = this.buildImageMarkdown(savedPath, prompt, config.addCaption, config.insertStyle);
+      editor.replaceRange(markdown, insertPosition);
+      insertPosition = editor.getCursor();
+    }
+  }
+  generateFileName(pattern, index) {
+    return pattern.replace("{timestamp}", Date.now().toString()).replace("{index}", index.toString());
+  }
+  async saveImageToVault(filePath, image) {
+    const normalizedPath = filePath.replace(/\\/g, "/");
+    const parts = normalizedPath.split("/");
+    const fileName = parts.pop() || `flowai-image-${Date.now()}.png`;
+    const folderPath = parts.join("/");
+    if (folderPath) {
+      const exists = await this.app.vault.adapter.exists(folderPath);
+      if (!exists) {
+        await this.app.vault.createFolder(folderPath);
+      }
+    }
+    let targetPath = folderPath ? `${folderPath}/${fileName}` : fileName;
+    let counter = 1;
+    while (await this.app.vault.adapter.exists(targetPath)) {
+      const dotIndex = fileName.lastIndexOf(".");
+      const base = dotIndex >= 0 ? fileName.slice(0, dotIndex) : fileName;
+      const ext = dotIndex >= 0 ? fileName.slice(dotIndex) : "";
+      targetPath = folderPath ? `${folderPath}/${base}-${counter}${ext}` : `${base}-${counter}${ext}`;
+      counter++;
+    }
+    const arrayBuffer = await image.arrayBuffer();
+    await this.app.vault.createBinary(targetPath, new Uint8Array(arrayBuffer));
+    return targetPath;
+  }
+  buildImageMarkdown(filePath, alt, addCaption, style) {
+    const base = `![${alt}](${filePath})`;
+    if (style === "inline") {
+      return `${base} `;
+    }
+    if (addCaption) {
+      return `${base}
+*${alt}*
+
+`;
+    }
+    return `${base}
+
+`;
+  }
+  getImageInsertPosition(editor, position) {
+    const cursor = editor.getCursor();
+    switch (position) {
+      case "cursor":
+        return cursor;
+      case "end":
+        return { line: editor.lastLine(), ch: editor.getLine(editor.lastLine()).length };
+      case "next-line":
+      default:
+        return { line: cursor.line + 1, ch: 0 };
+    }
+  }
+};
+var VisionMode = class {
+  constructor(settings, providerManager) {
+    this.settings = settings;
+    this.providerManager = providerManager;
+  }
+  async execute(editor, options) {
+    var _a, _b;
+    logger.info("Executing vision mode", options);
+    const config = this.settings.modes.vision;
+    const images = (_a = options.images) != null ? _a : [];
+    if (!images.length) {
+      throw new Error("\u8BF7\u81F3\u5C11\u4E0A\u4F20\u4E00\u5F20\u56FE\u7247");
+    }
+    let assignment = this.settings.modelAssignment.vision;
+    if (options.providerId && options.modelId) {
+      assignment = {
+        providerId: options.providerId,
+        modelId: options.modelId
+      };
+    }
+    if (!assignment.providerId) {
+      const fallback = this.settings.providers.find((p) => p.enabled);
+      if (fallback) {
+        assignment = {
+          providerId: fallback.id,
+          modelId: ((_b = fallback.models[0]) == null ? void 0 : _b.id) || ""
+        };
+      }
+    }
+    const provider = assignment.providerId ? this.providerManager.getProvider(assignment.providerId) : void 0;
+    if (!provider) {
+      throw new Error("\u672A\u627E\u5230\u53EF\u7528\u7684\u56FE\u50CF\u8BC6\u522B\u63D0\u4F9B\u5546");
+    }
+    const prompt = options.prompt || config.defaultPrompt;
+    const maxImages = Math.max(1, config.maxImages);
+    const samples = images.slice(0, maxImages);
+    const results = [];
+    for (const image of samples) {
+      const analysis = await provider.analyzeImage(image, prompt, assignment.modelId);
+      results.push(analysis);
+    }
+    const insertPosition = this.getInsertPosition(editor, config.insertPosition);
+    const output = results.map((text, idx) => `**\u56FE\u7247${idx + 1}\u5206\u6790\uFF1A**
+${text}
+`).join("\n");
+    editor.replaceRange(`${output}
+`, insertPosition);
+  }
+  getInsertPosition(editor, position) {
+    const cursor = editor.getCursor();
+    switch (position) {
+      case "cursor":
+        return cursor;
+      case "end":
+        return { line: editor.lastLine(), ch: editor.getLine(editor.lastLine()).length };
+      case "next-line":
+      default:
+        return { line: cursor.line + 1, ch: 0 };
+    }
+  }
+};
+var FreeChatMode = class {
+  constructor(settings, providerManager, contextManager) {
+    this.settings = settings;
+    this.providerManager = providerManager;
+    this.contextManager = contextManager;
+    this.conversationHistory = [];
+  }
+  async execute(editor, options) {
+    var _a;
+    logger.info("Executing free chat mode", options);
+    const config = this.settings.modes.freeChat;
+    const prompt = (_a = options.prompt) == null ? void 0 : _a.trim();
+    if (!prompt) {
+      throw new Error("\u8BF7\u8F93\u5165\u5BF9\u8BDD\u5185\u5BB9");
+    }
+    let fullContext = "";
+    if (config.preserveHistory && this.conversationHistory.length > 0) {
+      const historyText = this.conversationHistory.map((entry) => `${entry.role === "user" ? "\u7528\u6237" : "FlowAI"}: ${entry.content}`).join("\n");
+      fullContext += `## \u5386\u53F2\u5BF9\u8BDD
+${historyText}
+`;
+    } else if (!config.preserveHistory) {
+      this.conversationHistory = [];
+    }
+    if (options.noteContext && config.enableNoteContext) {
+      const noteContext = await this.contextManager.getNoteContext(options.noteContext);
+      fullContext += noteContext;
+    }
+    if (options.folderContext && config.enableFolderContext) {
+      const folderContext = await this.contextManager.getFolderContext(options.folderContext);
+      fullContext += folderContext;
+    }
+    let assignment = this.settings.modelAssignment.text;
+    if (options.providerId && options.modelId) {
+      logger.info("Using user-selected provider and model from dialog - FreeChatMode", {
+        userSelectedProviderId: options.providerId,
+        userSelectedModelId: options.modelId
+      });
+      assignment = {
+        providerId: options.providerId,
+        modelId: options.modelId
+      };
+    }
+    const provider = this.providerManager.getProvider(assignment.providerId);
+    if (!provider) {
+      throw new Error(`Provider ${assignment.providerId} not found`);
+    }
+    const request = {
+      model: assignment.modelId,
+      prompt,
+      context: fullContext,
+      maxTokens: 2e3,
+      stream: true
+    };
+    try {
+      eventBus.emit("mode-execution-started", { mode: "free" /* FREE_CHAT */, request });
+      let responseText = "";
+      if (config.preserveHistory) {
+        this.appendHistory("user", prompt, config.maxHistoryLength);
+      }
+      if (config.outputToEditor) {
+        const insertPosition = this.getInsertPosition(editor, config.outputPosition);
+        responseText = await this.streamOutput(editor, insertPosition, request, provider, options);
+        if (config.preserveHistory && responseText) {
+          this.appendHistory("assistant", responseText, config.maxHistoryLength);
+        }
+      }
+      if (responseText) {
+        eventBus.emit("free-chat-response", { prompt, response: responseText });
+      }
+      eventBus.emit("mode-execution-completed", { mode: "free" /* FREE_CHAT */ });
+    } catch (error) {
+      eventBus.emit("mode-execution-error", { mode: "free" /* FREE_CHAT */, error });
+      throw error;
+    }
+  }
+  getInsertPosition(editor, position) {
+    switch (position) {
+      case "cursor":
+        return editor.getCursor();
+      case "end":
+        return { line: editor.lastLine(), ch: 0 };
+      case "selection":
+        return editor.getCursor("to");
+      default:
+        return editor.getCursor();
+    }
+  }
+  async streamOutput(editor, position, request, provider, options = {}) {
+    var _a, _b;
+    const stream = await provider.streamText(request);
+    const reader = stream.getReader();
+    let currentPosition = position;
+    let totalOutput = "";
+    try {
+      while (true) {
+        if ((_a = options.signal) == null ? void 0 : _a.aborted) {
+          logger.info("Stream output aborted by signal");
+          break;
+        }
+        const { done, value } = await reader.read();
+        if (done) break;
+        if ((_b = options.signal) == null ? void 0 : _b.aborted) {
+          logger.info("Stream output aborted after read");
+          break;
+        }
+        editor.replaceRange(value, currentPosition);
+        currentPosition = {
+          line: currentPosition.line,
+          ch: currentPosition.ch + value.length
+        };
+        totalOutput += value;
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    return totalOutput;
+  }
+  // private async completeOutput(editor: Editor, position: EditorPosition, request: TextGenRequest, _provider: any): Promise<void> {
+  //   const response = await _provider.generateText(request);
+  //   editor.replaceRange(response, position);
+  // }
+};
+var ModeSystem = class {
+  constructor(app, settings, providerManager, contextManager) {
+    this.app = app;
+    this.settings = settings;
+    this.providerManager = providerManager;
+    this.contextManager = contextManager;
+    this.modes = /* @__PURE__ */ new Map();
+    this.initializeModes();
+  }
+  initializeModes() {
+    this.modes.set("continue" /* CONTINUE */, new ContinueMode(this.settings, this.providerManager, this.contextManager));
+    this.modes.set("rewrite" /* REWRITE */, new RewriteMode(this.app, this.settings, this.providerManager));
+    this.modes.set("image" /* IMAGE_GEN */, new ImageGenMode(this.app, this.settings, this.providerManager));
+    this.modes.set("vision" /* VISION */, new VisionMode(this.settings, this.providerManager));
+    this.modes.set("free" /* FREE_CHAT */, new FreeChatMode(this.settings, this.providerManager, this.contextManager));
+  }
+  detectMode(editor) {
+    const selectedText = editor.getSelection();
+    return selectedText ? "rewrite" /* REWRITE */ : "continue" /* CONTINUE */;
+  }
+  async execute(mode, data) {
+    var _a, _b, _c, _d;
+    logger.info("Executing mode", { mode, data });
+    const handler = this.modes.get(mode);
+    if (!handler) {
+      throw new Error(`Unknown mode: ${mode}`);
+    }
+    const activeView = this.app.workspace.getActiveViewOfType(import_obsidian3.MarkdownView);
+    if (!activeView) {
+      throw new Error("No active markdown editor");
+    }
+    const editor = activeView.editor;
+    const abortController = new AbortController();
+    const dialogImages = Array.isArray((_a = data.options) == null ? void 0 : _a.images) ? (_b = data.options) == null ? void 0 : _b.images : void 0;
+    const options = {
+      prompt: data.prompt || void 0,
+      noteContext: data.noteContext || void 0,
+      folderContext: data.folderContext || void 0,
+      position: data.position || void 0,
+      signal: abortController.signal,
+      // 传递中断信号
+      // CRITICAL FIX: 传递用户选择的提供商和模型
+      providerId: (_c = data.options) == null ? void 0 : _c.providerId,
+      modelId: (_d = data.options) == null ? void 0 : _d.modelId,
+      images: dialogImages
+    };
+    logger.info("Mode execution options - \u4E25\u683C\u8C03\u8BD5\u6A21\u5F0F", {
+      options,
+      hasProviderId: !!options.providerId,
+      hasModelId: !!options.modelId,
+      providerId: options.providerId,
+      modelId: options.modelId
+    });
+    this.currentOperation = { mode, abortController };
+    try {
+      await handler.execute(editor, options);
+    } finally {
+      this.currentOperation = void 0;
+    }
+  }
+  async quickContinue(editor) {
+    const continueHandler = this.modes.get("continue" /* CONTINUE */);
+    if (!continueHandler) {
+      throw new Error("Continue mode not available");
+    }
+    await continueHandler.execute(editor, {});
+  }
+  async quickRewrite(editor, _selectedText) {
+    const rewriteHandler = this.modes.get("rewrite" /* REWRITE */);
+    if (!rewriteHandler) {
+      throw new Error("Rewrite mode not available");
+    }
+    await rewriteHandler.execute(editor, {});
+  }
+  abortCurrentOperation() {
+    if (this.currentOperation) {
+      this.currentOperation.abortController.abort();
+      this.currentOperation = void 0;
+      logger.info("Current operation aborted");
+    }
+  }
+  isOperationActive() {
+    return this.currentOperation !== void 0;
+  }
+  getAvailableModes() {
+    return Array.from(this.modes.keys());
+  }
+  getModeHandler(mode) {
+    return this.modes.get(mode);
+  }
+  appendHistory(role, content, maxHistory) {
+    this.conversationHistory.push({ role, content });
+    const maxEntries = Math.max(1, maxHistory) * 2;
+    if (this.conversationHistory.length > maxEntries) {
+      this.conversationHistory.splice(0, this.conversationHistory.length - maxEntries);
+    }
+  }
+};
+function createModeSystem(app, settings, providerManager, contextManager) {
+  return new ModeSystem(app, settings, providerManager, contextManager);
+}
+
+// src/core/DialogManager.ts
+var import_obsidian6 = require("obsidian");
+init_types();
+init_Logger();
+
+// src/ui/NotePickerModal.ts
+var import_obsidian4 = require("obsidian");
+var NotePickerModal = class extends import_obsidian4.Modal {
+  constructor(app, options) {
+    super(app);
+    this.allNotes = [];
+    this.scopedNotes = [];
+    this.filteredNotes = [];
+    this.selected = /* @__PURE__ */ new Map();
+    this.highlightedIndex = -1;
+    this.listItems = [];
+    this.metadataCache = this.app.metadataCache;
+    this.noteTags = /* @__PURE__ */ new Map();
+    this.config = options.config;
+    this.onConfirm = options.onConfirm;
+    this.activeFolder = options.activeFolder;
+    if (options.initialSelection) {
+      options.initialSelection.forEach((file) => {
+        this.selected.set(file.path, file);
+      });
+    }
+  }
+  async onOpen() {
+    this.titleEl.setText("\u9009\u62E9\u7B14\u8BB0");
+    this.modalEl.addClass("flowai-note-picker");
+    this.allNotes = this.app.vault.getMarkdownFiles();
+    this.noteTags = this.buildTagIndex(this.allNotes);
+    this.scopedNotes = this.applyScopeFilter(this.allNotes);
+    this.filteredNotes = [...this.scopedNotes];
+    const searchContainer = this.contentEl.createDiv("flowai-note-picker__search");
+    this.searchInput = searchContainer.createEl("input", {
+      type: "text",
+      placeholder: "\u641C\u7D22\u7B14\u8BB0\u2026"
+    });
+    this.searchInput.addEventListener("input", () => {
+      this.filterNotes(this.searchInput.value);
+    });
+    this.searchInput.addEventListener("keydown", (event) => this.handleKeyNavigation(event));
+    const body = this.contentEl.createDiv("flowai-note-picker__body");
+    this.listEl = body.createDiv("flowai-note-picker__list");
+    if (this.config.showPreview) {
+      this.previewEl = body.createDiv("flowai-note-picker__preview");
+      this.previewEl.setText("\u9009\u62E9\u7B14\u8BB0\u67E5\u770B\u9884\u89C8");
+    }
+    const footer = this.contentEl.createDiv("flowai-note-picker__footer");
+    this.infoEl = footer.createDiv("flowai-note-picker__info");
+    this.updateInfoText();
+    const btnConfirm = footer.createEl("button", { text: "\u786E\u8BA4", cls: "mod-cta" });
+    btnConfirm.addEventListener("click", () => {
+      this.onConfirm(Array.from(this.selected.values()));
+      this.close();
+    });
+    const btnCancel = footer.createEl("button", { text: "\u53D6\u6D88" });
+    btnCancel.addEventListener("click", () => this.close());
+    this.renderList();
+  }
+  buildTagIndex(files) {
+    var _a, _b;
+    const tagMap = /* @__PURE__ */ new Map();
+    for (const file of files) {
+      const cache = this.metadataCache.getFileCache(file);
+      const tags = /* @__PURE__ */ new Set();
+      (_a = cache == null ? void 0 : cache.tags) == null ? void 0 : _a.forEach((tag) => {
+        if (tag.tag) tags.add(tag.tag.replace(/^#/, ""));
+      });
+      const frontmatterTags = (_b = cache == null ? void 0 : cache.frontmatter) == null ? void 0 : _b.tags;
+      if (typeof frontmatterTags === "string") {
+        tags.add(frontmatterTags.replace(/^#/, ""));
+      } else if (Array.isArray(frontmatterTags)) {
+        frontmatterTags.forEach((tag) => tags.add(tag.replace(/^#/, "")));
+      }
+      tagMap.set(file.path, Array.from(tags));
+    }
+    return tagMap;
+  }
+  applyScopeFilter(files) {
+    switch (this.config.searchScope) {
+      case "current-folder": {
+        const folder = this.activeFolder;
+        if (!folder) return files;
+        const normalized = folder.endsWith("/") ? folder : `${folder}/`;
+        return files.filter((file) => file.path === folder || file.path.startsWith(normalized));
+      }
+      case "tags":
+        return files.filter((file) => (this.noteTags.get(file.path) || []).length > 0);
+      case "all":
+      default:
+        return files;
+    }
+  }
+  filterNotes(query) {
+    if (!query) {
+      this.filteredNotes = [...this.scopedNotes];
+      this.highlightedIndex = -1;
+      this.renderList();
+      return;
+    }
+    const normalized = query.toLowerCase();
+    const ranked = this.scopedNotes.map((file) => ({ file, score: this.getMatchScore(file, normalized) })).filter((entry) => entry.score < Number.POSITIVE_INFINITY).sort((a, b) => a.score - b.score || a.file.basename.localeCompare(b.file.basename));
+    this.filteredNotes = ranked.map((entry) => entry.file);
+    this.highlightedIndex = this.filteredNotes.length ? 0 : -1;
+    this.renderList();
+  }
+  getMatchScore(file, query) {
+    const name = file.basename.toLowerCase();
+    const directIndex = name.indexOf(query);
+    if (directIndex >= 0) {
+      return directIndex;
+    }
+    if (!this.config.fuzzySearch) {
+      return Number.POSITIVE_INFINITY;
+    }
+    let runningIndex = 0;
+    let score = 0;
+    for (const ch of query) {
+      const nextIndex = name.indexOf(ch, runningIndex);
+      if (nextIndex === -1) {
+        return Number.POSITIVE_INFINITY;
+      }
+      score += nextIndex - runningIndex;
+      runningIndex = nextIndex + 1;
+    }
+    return score;
+  }
+  renderList() {
+    if (!this.listEl) return;
+    this.listEl.empty();
+    this.listItems = [];
+    if (this.filteredNotes.length === 0) {
+      this.listEl.createDiv({ text: "\u6CA1\u6709\u5339\u914D\u7684\u7B14\u8BB0\u3002" });
+      return;
+    }
+    this.filteredNotes.slice(0, 200).forEach((file, index) => {
+      const row = this.listEl.createDiv("flowai-note-picker__item");
+      if (index === this.highlightedIndex) {
+        row.addClass("is-highlighted");
+      }
+      this.listItems.push(row);
+      const checkbox = row.createEl("input", { type: this.config.multiSelect ? "checkbox" : "radio" });
+      checkbox.name = "flowai-note-picker";
+      checkbox.checked = this.selected.has(file.path);
+      const label = row.createDiv("flowai-note-picker__label");
+      label.createSpan({ text: file.basename, cls: "flowai-note-picker__name" });
+      label.createSpan({ text: file.path, cls: "flowai-note-picker__path" });
+      const tags = this.noteTags.get(file.path);
+      if (tags && tags.length > 0) {
+        const tagContainer = label.createDiv("flowai-note-picker__tags");
+        tags.slice(0, 3).forEach((tag) => {
+          tagContainer.createSpan({ text: `#${tag}`, cls: "flowai-note-picker__tag" });
+        });
+      }
+      const toggleSelection = () => {
+        if (this.config.multiSelect) {
+          if (this.selected.has(file.path)) {
+            this.selected.delete(file.path);
+            checkbox.checked = false;
+          } else {
+            if (this.selected.size >= this.config.maxSelections) {
+              new import_obsidian4.Notice(`\u6700\u591A\u9009\u62E9 ${this.config.maxSelections} \u7BC7\u7B14\u8BB0`);
+              checkbox.checked = false;
+              return;
+            }
+            this.selected.set(file.path, file);
+            checkbox.checked = true;
+          }
+        } else {
+          this.selected.clear();
+          this.selected.set(file.path, file);
+          this.listEl.querySelectorAll('input[type="radio"]').forEach((input) => {
+            input.checked = input === checkbox;
+          });
+        }
+        this.updateInfoText();
+        if (this.config.showPreview) {
+          void this.showPreview(file);
+        }
+      };
+      checkbox.addEventListener("change", toggleSelection);
+      row.addEventListener("click", (event) => {
+        if (event.target.tagName !== "INPUT") {
+          toggleSelection();
+          this.highlightedIndex = index;
+          this.renderList();
+        }
       });
     });
   }
-  toggleNoteSelection(notePath, selected) {
-    if (selected) {
-      if (!this.selectedNotes.includes(notePath)) {
-        this.selectedNotes.push(notePath);
-      }
-    } else {
-      this.selectedNotes = this.selectedNotes.filter((path) => path !== notePath);
+  handleKeyNavigation(event) {
+    if (!this.filteredNotes.length) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      this.highlightedIndex = (this.highlightedIndex + 1) % this.filteredNotes.length;
+      this.scrollHighlightedIntoView();
+      this.renderList();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      this.highlightedIndex = (this.highlightedIndex - 1 + this.filteredNotes.length) % this.filteredNotes.length;
+      this.scrollHighlightedIntoView();
+      this.renderList();
+    } else if (event.key === "Enter" && this.highlightedIndex >= 0) {
+      event.preventDefault();
+      const file = this.filteredNotes[this.highlightedIndex];
+      this.toggleSelectionForFile(file);
     }
   }
-  onClose() {
-    const { contentEl } = this;
-    contentEl.empty();
+  scrollHighlightedIntoView() {
+    if (this.highlightedIndex < 0 || !this.listItems[this.highlightedIndex]) return;
+    this.listItems[this.highlightedIndex].scrollIntoView({ block: "nearest" });
+  }
+  toggleSelectionForFile(file) {
+    if (this.config.multiSelect) {
+      if (this.selected.has(file.path)) {
+        this.selected.delete(file.path);
+      } else {
+        if (this.selected.size >= this.config.maxSelections) {
+          new import_obsidian4.Notice(`\u6700\u591A\u9009\u62E9 ${this.config.maxSelections} \u7BC7\u7B14\u8BB0`);
+          return;
+        }
+        this.selected.set(file.path, file);
+      }
+    } else {
+      this.selected.clear();
+      this.selected.set(file.path, file);
+    }
+    this.updateInfoText();
+    if (this.config.showPreview) {
+      void this.showPreview(file);
+    }
+    this.renderList();
+  }
+  updateInfoText() {
+    var _a;
+    if (!this.infoEl) return;
+    const scopeMap = {
+      all: "\u5168\u90E8\u7B14\u8BB0",
+      "current-folder": "\u5F53\u524D\u6587\u4EF6\u5939",
+      tags: "\u6309\u6807\u7B7E"
+    };
+    const scope = scopeMap[(_a = this.config.searchScope) != null ? _a : "all"];
+    this.infoEl.setText(`\u8303\u56F4\uFF1A${scope} \xB7 \u5DF2\u9009\u62E9 ${this.selected.size}/${this.config.maxSelections}`);
+  }
+  async showPreview(file) {
+    if (!this.previewEl) return;
+    this.previewEl.setText("\u52A0\u8F7D\u9884\u89C8\u4E2D\u2026");
+    try {
+      const content = await this.app.vault.read(file);
+      const preview = content.split("\n").slice(0, 10).join("\n");
+      this.previewEl.setText(preview || "\uFF08\u7A7A\u5185\u5BB9\uFF09");
+    } catch (error) {
+      console.error(error);
+      this.previewEl.setText("\u65E0\u6CD5\u8BFB\u53D6\u6587\u4EF6\u5185\u5BB9");
+    }
   }
 };
-var createNotePickerModal = (app, plugin, onSelect) => {
-  return new NotePickerModal(app, plugin, onSelect);
-};
+var createNotePickerModal = (app, options) => new NotePickerModal(app, options);
 
 // src/ui/FolderPickerModal.ts
-var import_obsidian3 = require("obsidian");
-var FolderPickerModal = class extends import_obsidian3.Modal {
-  constructor(app, plugin, onSelect) {
+var import_obsidian5 = require("obsidian");
+var FolderPickerModal = class extends import_obsidian5.Modal {
+  constructor(app, options) {
     super(app);
-    this.selectedFolder = null;
-    this.plugin = plugin;
-    this.onSelect = onSelect;
-    this.allFolders = this.getAllFolders();
+    this.folders = [];
+    this.filtered = [];
+    this.folderStats = /* @__PURE__ */ new Map();
+    this.config = options.config;
+    this.onConfirm = options.onConfirm;
+    this.selected = options.initialFolder;
   }
-  onOpen() {
-    const { contentEl } = this;
-    contentEl.empty();
-    contentEl.addClass("flowai-folder-picker-modal");
+  async onOpen() {
     this.titleEl.setText("\u9009\u62E9\u6587\u4EF6\u5939");
-    let searchTerm = "";
-    const searchSetting = new import_obsidian3.Setting(contentEl).setName("\u641C\u7D22\u6587\u4EF6\u5939").setDesc("\u8F93\u5165\u6587\u4EF6\u5939\u540D\u79F0\u8FDB\u884C\u641C\u7D22").addText((text) => text.setPlaceholder("\u8F93\u5165\u6587\u4EF6\u5939\u540D\u79F0...").onChange((value) => {
-      searchTerm = value.toLowerCase();
-      this.updateFoldersList(contentEl, searchTerm);
-    }));
-    new import_obsidian3.Setting(contentEl).setName("\u6E05\u9664\u9009\u62E9").setDesc("\u53D6\u6D88\u6587\u4EF6\u5939\u9009\u62E9").addButton((button) => button.setButtonText("\u4E0D\u9009\u62E9\u4EFB\u4F55\u6587\u4EF6\u5939").setWarning().onClick(() => {
-      this.selectedFolder = null;
-      this.onSelect(null);
+    this.modalEl.addClass("flowai-folder-picker");
+    this.folders = this.getAllFolders();
+    this.filtered = [...this.folders];
+    const searchContainer = this.contentEl.createDiv("flowai-folder-picker__search");
+    this.searchInput = searchContainer.createEl("input", {
+      type: "text",
+      placeholder: "\u641C\u7D22\u6587\u4EF6\u5939\u2026"
+    });
+    this.searchInput.addEventListener("input", () => {
+      this.filterFolders(this.searchInput.value);
+    });
+    this.listEl = this.contentEl.createDiv("flowai-folder-picker__list");
+    const footer = this.contentEl.createDiv("flowai-folder-picker__footer");
+    this.infoEl = footer.createDiv("flowai-folder-picker__info");
+    const confirm2 = footer.createEl("button", { text: "\u786E\u8BA4", cls: "mod-cta" });
+    confirm2.addEventListener("click", () => {
+      this.onConfirm(this.selected);
       this.close();
-    }));
-    const foldersContainer = contentEl.createDiv("flowai-folders-container");
-    foldersContainer.style.maxHeight = "400px";
-    foldersContainer.style.overflowY = "auto";
-    foldersContainer.style.marginTop = "16px";
-    this.updateFoldersList(contentEl, searchTerm);
-    const buttonContainer = contentEl.createDiv("flowai-modal-buttons");
-    buttonContainer.style.marginTop = "24px";
-    buttonContainer.style.display = "flex";
-    buttonContainer.style.gap = "12px";
-    buttonContainer.style.justifyContent = "flex-end";
-    new import_obsidian3.Setting(buttonContainer).addButton((button) => button.setButtonText("\u53D6\u6D88").onClick(() => {
+    });
+    const reset = footer.createEl("button", { text: "\u6E05\u9664" });
+    reset.addEventListener("click", () => {
+      this.selected = void 0;
+      this.onConfirm(void 0);
       this.close();
-    }));
-    new import_obsidian3.Setting(buttonContainer).addButton((button) => button.setButtonText("\u786E\u8BA4\u9009\u62E9").setCta().onClick(() => {
-      this.onSelect(this.selectedFolder);
-      this.close();
-    }));
+    });
+    const cancel = footer.createEl("button", { text: "\u53D6\u6D88" });
+    cancel.addEventListener("click", () => this.close());
+    this.renderList();
+    this.updateInfo();
   }
   getAllFolders() {
     const folders = [];
-    const rootFolder = this.app.vault.getRoot();
-    function collectFolders(folder) {
+    const root = this.app.vault.getRoot();
+    const traverse = (folder, depth) => {
+      if (depth > this.config.maxDepth && this.config.maxDepth > 0) {
+        return;
+      }
       folders.push(folder);
+      this.folderStats.set(folder.path, {
+        notes: folder.children.filter((child) => child instanceof TFile && child.extension === "md").length,
+        depth
+      });
       folder.children.forEach((child) => {
-        if (child instanceof import_obsidian3.TFolder) {
-          collectFolders(child);
+        if (child instanceof import_obsidian5.TFolder) {
+          if (!this.isExcluded(child.path)) {
+            traverse(child, depth + 1);
+          }
         }
       });
-    }
-    collectFolders(rootFolder);
+    };
+    traverse(root, 0);
     return folders;
   }
-  updateFoldersList(containerEl, searchTerm) {
-    const foldersContainer = containerEl.querySelector(".flowai-folders-container");
-    if (!foldersContainer) return;
-    foldersContainer.empty();
-    const filteredFolders = this.allFolders.filter(
-      (folder) => folder.name.toLowerCase().includes(searchTerm) || folder.path.toLowerCase().includes(searchTerm)
-    );
-    if (filteredFolders.length === 0) {
-      foldersContainer.createEl("p", {
-        text: "\u672A\u627E\u5230\u5339\u914D\u7684\u6587\u4EF6\u5939",
-        cls: "flowai-empty-message"
-      });
+  filterFolders(query) {
+    if (!query) {
+      this.filtered = [...this.folders];
+      this.renderList();
       return;
     }
-    const rootFolder = this.app.vault.getRoot();
-    this.renderFolderTree(foldersContainer, rootFolder, 0, searchTerm);
+    const normalized = query.toLowerCase();
+    const ranked = this.folders.map((folder) => ({ folder, score: this.getFolderScore(folder, normalized) })).filter((entry) => entry.score < Number.POSITIVE_INFINITY).sort((a, b) => a.score - b.score || a.folder.path.localeCompare(b.folder.path));
+    this.filtered = ranked.map((entry) => entry.folder);
+    this.renderList();
   }
-  renderFolderTree(container, folder, depth, searchTerm) {
-    const isVisible = folder.name.toLowerCase().includes(searchTerm) || folder.path.toLowerCase().includes(searchTerm);
-    if (!isVisible && !this.hasVisibleChildren(folder, searchTerm)) {
-      return;
+  getFolderScore(folder, query) {
+    const path = folder.path.toLowerCase();
+    const directIndex = path.indexOf(query);
+    if (directIndex >= 0) {
+      return directIndex;
     }
-    const folderItem = container.createDiv("flowai-folder-item");
-    folderItem.style.paddingLeft = `${depth * 20 + 8}px`;
-    folderItem.style.paddingTop = "4px";
-    folderItem.style.paddingBottom = "4px";
-    folderItem.style.cursor = "pointer";
-    folderItem.style.display = "flex";
-    folderItem.style.alignItems = "center";
-    folderItem.style.gap = "8px";
-    folderItem.style.borderRadius = "4px";
-    if (this.selectedFolder === folder.path) {
-      folderItem.style.backgroundColor = "var(--background-modifier-active)";
-    }
-    folderItem.addEventListener("click", () => {
-      const allItems = container.querySelectorAll(".flowai-folder-item");
-      allItems.forEach((item) => {
-        item.style.backgroundColor = "";
-      });
-      this.selectedFolder = folder.path;
-      folderItem.style.backgroundColor = "var(--background-modifier-active)";
-    });
-    const folderIcon = folderItem.createEl("span", {
-      text: "\u{1F4C1}",
-      cls: "flowai-folder-icon"
-    });
-    const folderName = folderItem.createEl("span", {
-      text: folder.name === "/" ? "\u6839\u76EE\u5F55" : folder.name,
-      cls: "flowai-folder-name"
-    });
-    const folderPath = folderItem.createEl("span", {
-      text: folder.path,
-      cls: "flowai-folder-path"
-    });
-    folderPath.style.marginLeft = "auto";
-    folderPath.style.opacity = "0.6";
-    folderPath.style.fontSize = "0.9em";
-    const childFolders = folder.children.filter((child) => child instanceof import_obsidian3.TFolder);
-    childFolders.forEach((childFolder) => {
-      this.renderFolderTree(container, childFolder, depth + 1, searchTerm);
-    });
-  }
-  hasVisibleChildren(folder, searchTerm) {
-    return folder.children.some((child) => {
-      if (child instanceof import_obsidian3.TFolder) {
-        return child.name.toLowerCase().includes(searchTerm) || child.path.toLowerCase().includes(searchTerm) || this.hasVisibleChildren(child, searchTerm);
+    let position = 0;
+    for (const ch of query) {
+      const idx = path.indexOf(ch, position);
+      if (idx === -1) {
+        return Number.POSITIVE_INFINITY;
       }
-      return false;
+      position = idx + 1;
+    }
+    return position;
+  }
+  isExcluded(path) {
+    return this.config.excludePatterns.some((pattern) => {
+      try {
+        const regex = new RegExp(pattern);
+        return regex.test(path);
+      } catch (e) {
+        return false;
+      }
     });
   }
-  onClose() {
-    const { contentEl } = this;
-    contentEl.empty();
+  renderList() {
+    if (!this.listEl) return;
+    this.listEl.empty();
+    if (this.filtered.length === 0) {
+      this.listEl.createDiv({ text: "\u6CA1\u6709\u5339\u914D\u7684\u6587\u4EF6\u5939\u3002" });
+      this.updateInfo();
+      return;
+    }
+    this.filtered.slice(0, 500).forEach((folder) => {
+      var _a;
+      const row = this.listEl.createDiv("flowai-folder-picker__item");
+      row.createSpan({ text: folder.path });
+      const stats = this.folderStats.get(folder.path);
+      if (stats) {
+        row.createDiv({
+          text: `\u7B14\u8BB0 ${stats.notes} \xB7 \u6DF1\u5EA6 ${stats.depth}`,
+          cls: "flowai-folder-picker__meta"
+        });
+      }
+      if (((_a = this.selected) == null ? void 0 : _a.path) === folder.path) {
+        row.addClass("is-selected");
+      }
+      row.addEventListener("click", () => {
+        this.selected = folder;
+        this.renderList();
+        this.updateInfo();
+      });
+    });
+    this.updateInfo();
+  }
+  updateInfo() {
+    if (!this.infoEl) return;
+    const selectedPath = this.selected ? this.selected.path : "\u672A\u9009\u62E9\u6587\u4EF6\u5939";
+    this.infoEl.setText(`${selectedPath}`);
   }
 };
-var createFolderPickerModal = (app, plugin, onSelect) => {
-  return new FolderPickerModal(app, plugin, onSelect);
-};
+var createFolderPickerModal = (app, options) => new FolderPickerModal(app, options);
 
-// src/ui/FlowAIDialog.ts
-var FlowAIDialog = class extends import_obsidian4.Modal {
-  constructor(app, plugin, context, settings, _streamProcessor, providerManager, contextManager) {
+// src/core/DialogManager.ts
+var FlowAIDialog = class extends import_obsidian6.Modal {
+  constructor(app, context, settings) {
     super(app);
-    this.inputEl = null;
-    this.submitBtn = null;
-    this.cancelBtn = null;
-    this.providerSelect = null;
-    this.modelSelect = null;
-    this.contextTags = null;
-    this.fileInput = null;
-    this.selectedFiles = [];
-    this.selectedNotes = [];
-    this.selectedFolder = null;
-    this.plugin = plugin;
-    this.context = context;
     this.settings = settings;
-    this.streamProcessor = _streamProcessor;
-    this.providerManager = providerManager;
-    this.contextManager = contextManager;
+    this.selectedFiles = [];
+    this.images = [];
+    this.pendingFreeChatPrompts = [];
+    this.freeChatEntries = [];
+    this.currentMode = context.mode;
+    this.modeButtons = /* @__PURE__ */ new Map();
+    this.context = context;
   }
   onOpen() {
-    logger.info("Opening FlowAI dialog - using Obsidian best practices");
-    eventBus.emit("dialog-opened", { context: this.context });
-    try {
-      const { contentEl } = this;
-      contentEl.empty();
-      contentEl.addClass("flowai-dialog");
-      const wrapper = contentEl.createEl("div", { cls: "flowai-modal-wrapper" });
-      const titleSection = wrapper.createEl("div", { cls: "flowai-modal-header" });
-      titleSection.createEl("h2", { text: "FlowAI", cls: "flowai-modal-title" });
-      const mainContent = wrapper.createEl("div", { cls: "flowai-modal-body" });
-      const toolbar = mainContent.createDiv("flowai-toolbar");
-      this.createToolbarButtons(toolbar);
-      this.contextTags = mainContent.createDiv("flowai-context-tags");
-      this.updateContextTags();
-      const inputContainer = mainContent.createDiv("flowai-input-container");
-      this.inputEl = inputContainer.createEl("textarea", {
-        cls: "flowai-textarea",
-        attr: {
-          placeholder: this.getPlaceholderText(),
-          rows: "3",
-          spellcheck: "false",
-          autofocus: "true"
-        }
-      });
-      const modelContainer = mainContent.createDiv("flowai-model-container");
-      this.createModelSelection(modelContainer);
-      const buttonContainer = mainContent.createDiv("flowai-button-container");
-      this.createButtons(buttonContainer);
-      this.fileInput = mainContent.createEl("input", {
-        type: "file",
-        attr: {
-          accept: "image/*",
-          multiple: "true",
-          style: "display: none;"
-        }
-      });
-      this.setupEventListeners();
-      this.loadProviders();
-      this.ensureModalVisibility();
-    } catch (error) {
-      logger.error("Error in dialog onOpen", error);
-      throw error;
-    }
+    logger.info("Opening FlowAI dialog", this.context);
+    this.modalEl.addClass("flowai-dialog");
+    this.titleEl.setText("FlowAI");
+    this.renderContent();
+    this.setupEventListeners();
+    setTimeout(() => {
+      this.inputTextarea.focus();
+    }, 50);
   }
   onClose() {
-    eventBus.emit("dialog-closed", { context: this.context });
+    logger.info("Closing FlowAI dialog");
+    this.contentEl.empty();
+    if (this.freeChatListener) {
+      eventBus.off("free-chat-response", this.freeChatListener);
+      this.freeChatListener = void 0;
+    }
+    this.pendingFreeChatPrompts = [];
+    this.freeChatEntries = [];
+    this.freeChatEntries = [];
+    this.freeChatHistoryEl = void 0;
+    this.images = [];
+    this.selectedFiles = [];
+    this.selectedFolder = void 0;
+  }
+  renderContent() {
     const { contentEl } = this;
     contentEl.empty();
-    this.cleanup();
+    this.renderModeButtons(contentEl);
+    this.renderToolbar(contentEl);
+    this.renderContextTags(contentEl);
+    this.renderFreeChatHistory(contentEl);
+    this.renderInputArea(contentEl);
+    this.renderModelSelector(contentEl);
+    this.renderActionButtons(contentEl);
+    this.switchMode(this.currentMode);
   }
-  createContent() {
-    const { contentEl } = this;
-    try {
-      contentEl.empty();
-      const toolbar = contentEl.createDiv("flowai-toolbar");
-      this.createToolbarButtons(toolbar);
-      this.contextTags = contentEl.createDiv("flowai-context-tags");
-      this.updateContextTags();
-      const inputContainer = contentEl.createDiv("flowai-input-container");
-      this.inputEl = inputContainer.createEl("textarea", {
-        cls: "flowai-textarea",
-        attr: {
-          placeholder: this.getPlaceholderText(),
-          rows: "3",
-          spellcheck: "false",
-          autofocus: "true"
-        }
+  renderModeButtons(container) {
+    const buttonContainer = container.createDiv("flowai-mode-buttons");
+    Object.values(MODE_INDICATORS).forEach((indicator) => {
+      const button = buttonContainer.createEl("button", {
+        cls: "flowai-mode-btn",
+        attr: { "data-mode": indicator.mode }
       });
-      const modelContainer = contentEl.createDiv("flowai-model-container");
-      this.createModelSelection(modelContainer);
-      const buttonContainer = contentEl.createDiv("flowai-button-container");
-      this.createButtons(buttonContainer);
-      this.fileInput = contentEl.createEl("input", {
-        type: "file",
-        attr: {
-          accept: "image/*",
-          multiple: "true",
-          style: "display: none;"
-        }
+      button.createSpan({ cls: "flowai-mode-icon", text: indicator.icon });
+      button.createSpan({ cls: "flowai-mode-label", text: indicator.label });
+      button.addEventListener("click", () => {
+        this.switchMode(indicator.mode);
       });
-    } catch (error) {
-      logger.error("Error creating dialog content", error);
-      throw error;
-    }
+      this.modeButtons.set(indicator.mode, button);
+    });
   }
-  createToolbarButtons(container) {
-    const uploadBtn = container.createEl("button", {
-      cls: "flowai-toolbar-button",
-      text: "\u{1F4CE} Upload Image"
+  renderToolbar(container) {
+    const toolbar = container.createDiv("flowai-toolbar");
+    const imageBtn = toolbar.createEl("button", {
+      cls: "flowai-toolbar-btn",
+      attr: { "aria-label": "\u4E0A\u4F20\u56FE\u7247" }
     });
-    uploadBtn.addEventListener("click", () => {
-      var _a;
-      return (_a = this.fileInput) == null ? void 0 : _a.click();
+    imageBtn.createSpan({ text: "\u{1F4CE}" });
+    imageBtn.addEventListener("click", () => this.handleImageUpload());
+    const noteBtn = toolbar.createEl("button", {
+      cls: "flowai-toolbar-btn",
+      attr: { "aria-label": "\u9009\u62E9\u7B14\u8BB0" }
     });
-    const notesBtn = container.createEl("button", {
-      cls: "flowai-toolbar-button",
-      text: "\u{1F4C4} Select Notes"
+    noteBtn.createSpan({ text: "\u{1F4C4}" });
+    noteBtn.addEventListener("click", () => this.handleNotePicker());
+    const folderBtn = toolbar.createEl("button", {
+      cls: "flowai-toolbar-btn",
+      attr: { "aria-label": "\u9009\u62E9\u6587\u4EF6\u5939" }
     });
-    notesBtn.addEventListener("click", () => this.selectNotes());
-    const folderBtn = container.createEl("button", {
-      cls: "flowai-toolbar-button",
-      text: "\u{1F4C1} Select Folder"
-    });
-    folderBtn.addEventListener("click", () => this.selectFolder());
+    folderBtn.createSpan({ text: "\u{1F4C1}" });
+    folderBtn.addEventListener("click", () => this.handleFolderPicker());
   }
-  createModelSelection(container) {
-    logger.info("Creating model selection");
-    try {
-      const providerLabel = container.createEl("label", { text: "Provider:" });
-      logger.info("Created provider label");
-      this.providerSelect = container.createEl("select", { cls: "flowai-select" });
-      logger.info("Created provider select element");
-      const modelLabel = container.createEl("label", { text: "Model:" });
-      logger.info("Created model label");
-      this.modelSelect = container.createEl("select", { cls: "flowai-select" });
-      logger.info("Created model select element");
-      if (this.providerSelect) {
-        this.providerSelect.addEventListener("change", () => this.loadModels());
-        logger.info("Added provider select change listener");
+  renderContextTags(container) {
+    this.contextTags = container.createDiv("flowai-context-tags");
+    this.updateContextTags();
+  }
+  renderInputArea(container) {
+    const inputContainer = container.createDiv("flowai-input-container");
+    this.inputTextarea = inputContainer.createEl("textarea", {
+      cls: "flowai-textarea",
+      attr: {
+        placeholder: this.getPlaceholder(),
+        rows: "4",
+        spellcheck: "false"
       }
-      logger.info("Model selection created successfully");
-    } catch (error) {
-      logger.error("Error creating model selection", error);
-      throw error;
-    }
-  }
-  createButtons(container) {
-    this.cancelBtn = container.createEl("button", {
-      cls: "flowai-button flowai-button-cancel",
-      text: "Cancel"
     });
-    this.submitBtn = container.createEl("button", {
-      cls: "flowai-button flowai-button-submit",
-      text: "Submit",
-      attr: { disabled: "true" }
+    this.inputTextarea.addEventListener("input", () => {
+      this.autoResizeTextarea();
+    });
+    this.inputTextarea.addEventListener("input", (event) => {
+      const target = event.target;
+      const value = target.value;
+      if (value.includes("@") && this.currentMode === "free" /* FREE_CHAT */) {
+        this.handleNotePickerTrigger();
+      }
+    });
+  }
+  renderModelSelector(container) {
+    const selectorContainer = container.createDiv("flowai-model-selector");
+    const providerGroup = selectorContainer.createDiv("flowai-selector-group");
+    providerGroup.createSpan({ cls: "flowai-selector-label", text: "\u63D0\u4F9B\u5546: " });
+    this.providerSelect = providerGroup.createEl("select", { cls: "flowai-select" });
+    this.populateProviders();
+    const modelGroup = selectorContainer.createDiv("flowai-selector-group");
+    modelGroup.createSpan({ cls: "flowai-selector-label", text: "\u6A21\u578B: " });
+    this.modelSelect = modelGroup.createEl("select", { cls: "flowai-select" });
+    this.populateModels();
+    this.providerSelect.addEventListener("change", () => {
+      this.populateModels();
+    });
+  }
+  renderActionButtons(container) {
+    const buttonContainer = container.createDiv("flowai-action-buttons");
+    this.cancelButton = buttonContainer.createEl("button", {
+      cls: "flowai-btn flowai-btn-secondary",
+      text: "\u53D6\u6D88"
+    });
+    if (this.currentMode === "continue" /* CONTINUE */) {
+      const quickContinueBtn = buttonContainer.createEl("button", {
+        cls: "flowai-btn flowai-btn-cta",
+        text: "\u2728 \u4E00\u952E\u7EED\u5199"
+      });
+      quickContinueBtn.addEventListener("click", () => {
+        this.inputTextarea.value = "";
+        this.submit();
+      });
+    }
+    const submitLabel = this.currentMode === "free" /* FREE_CHAT */ ? "\u53D1\u9001" : "\u63D0\u4EA4";
+    this.submitButton = buttonContainer.createEl("button", {
+      cls: "flowai-btn flowai-btn-primary",
+      text: submitLabel
     });
   }
   setupEventListeners() {
-    if (!this.inputEl || !this.submitBtn || !this.cancelBtn) return;
-    this.inputEl.addEventListener("input", () => this.updateSubmitButton());
-    this.inputEl.addEventListener("keydown", (e) => this.handleKeydown(e));
-    this.submitBtn.addEventListener("click", () => this.handleSubmit());
-    this.cancelBtn.addEventListener("click", () => this.close());
-    if (this.fileInput) {
-      this.fileInput.addEventListener("change", (e) => this.handleFileSelect(e));
-    }
-    this.inputEl.addEventListener("input", () => this.autoResizeTextarea());
-  }
-  handleKeydown(e) {
-    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-      e.preventDefault();
-      this.handleSubmit();
-    } else if (e.key === "Escape") {
-      e.preventDefault();
+    this.submitButton.addEventListener("click", () => {
+      this.submit();
+    });
+    this.cancelButton.addEventListener("click", () => {
       this.close();
-    }
+    });
+    this.inputTextarea.addEventListener("keydown", (event) => {
+      this.handleKeydown(event);
+    });
+    this.modalEl.addEventListener("click", (event) => {
+      if (event.target === this.modalEl) {
+        this.close();
+      }
+    });
   }
-  autoResizeTextarea() {
-    if (!this.inputEl) return;
-    this.inputEl.style.height = "auto";
-    this.inputEl.style.height = `${this.inputEl.scrollHeight}px`;
+  switchMode(mode) {
+    this.currentMode = mode;
+    this.modeButtons.forEach((button, buttonMode) => {
+      if (buttonMode === mode) {
+        button.addClass("active");
+      } else {
+        button.removeClass("active");
+      }
+    });
+    this.inputTextarea.placeholder = this.getPlaceholder();
+    this.updateToolbarVisibility();
+    this.renderFreeChatHistory(this.contentEl);
   }
-  updateSubmitButton() {
-    if (!this.inputEl || !this.submitBtn) return;
-    const hasText = this.inputEl.value.trim().length > 0;
-    this.submitBtn.disabled = !hasText;
-  }
-  getPlaceholderText() {
-    switch (this.context.mode) {
-      case "continue":
-        return "Enter instructions for text continuation...";
-      case "rewrite":
-        return '@\u6539\u5199\uFF1A[\u8F93\u5165\u63D0\u793A\u8BCD] - e.g., "\u7FFB\u8BD1\u6210\u82F1\u6587", "\u6DA6\u8272\u8FD9\u6BB5\u6587\u5B57"';
-      case "generate-image":
-        return "Describe the image you want to generate...";
-      case "recognize-image":
-        return "Upload an image and describe what you want to analyze...";
+  getPlaceholder() {
+    switch (this.currentMode) {
+      case "continue" /* CONTINUE */:
+        return "\u8F93\u5165\u7EED\u5199\u6307\u4EE4\uFF08\u53EF\u9009\uFF0C\u76F4\u63A5\u56DE\u8F66\u4F7F\u7528\u9ED8\u8BA4\u63D0\u793A\u8BCD\uFF09...";
+      case "rewrite" /* REWRITE */:
+        return "\u8F93\u5165\u6539\u5199\u8981\u6C42\uFF08\u53EF\u9009\uFF0C\u76F4\u63A5\u56DE\u8F66\u4F7F\u7528\u9ED8\u8BA4\u63D0\u793A\u8BCD\uFF09...";
+      case "image" /* IMAGE_GEN */:
+        return "\u63CF\u8FF0\u4F60\u60F3\u8981\u751F\u6210\u7684\u56FE\u7247...";
+      case "free" /* FREE_CHAT */:
+        return "\u8F93\u5165\u95EE\u9898\u6216\u6307\u4EE4...";
+      case "vision" /* VISION */:
+        return "\u4E0A\u4F20\u56FE\u7247\u5E76\u63CF\u8FF0\u4F60\u60F3\u4E86\u89E3\u7684\u5185\u5BB9\uFF08\u53EF\u9009\uFF09...";
       default:
-        return "Enter your prompt...";
+        return "\u8F93\u5165\u63D0\u793A\u8BCD...";
     }
   }
-  async loadProviders() {
-    if (!this.providerSelect) return;
-    try {
-      const providers = this.settings.providers.filter((p) => p.enabled);
-      this.providerSelect.innerHTML = "";
-      providers.forEach((provider) => {
-        this.providerSelect.createEl("option", {
-          value: provider.id,
-          text: provider.name
-        });
-      });
-      if (providers.length > 0) {
-        this.loadModels();
-      }
-    } catch (error) {
-      logger.error("Error loading providers", error);
-    }
-  }
-  async loadModels() {
-    if (!this.providerSelect || !this.modelSelect) return;
-    const providerId = this.providerSelect.value;
-    const provider = this.settings.providers.find((p) => p.id === providerId);
-    if (!provider) return;
-    this.modelSelect.innerHTML = "";
-    const relevantModels = provider.models.filter((model) => {
-      switch (this.context.mode) {
-        case "generate-image":
-          return model.type === "image";
-        case "recognize-image":
-          return model.type === "vision";
+  updateToolbarVisibility() {
+    const toolbar = this.contentEl.querySelector(".flowai-toolbar");
+    if (!toolbar) return;
+    const buttons = toolbar.querySelectorAll(".flowai-toolbar-btn");
+    buttons.forEach((button, index) => {
+      switch (this.currentMode) {
+        case "rewrite" /* REWRITE */:
+          button.style.display = index === 0 ? "none" : "block";
+          break;
+        case "image" /* IMAGE_GEN */:
+          button.style.display = index === 2 ? "none" : "block";
+          break;
+        case "vision" /* VISION */:
+          button.style.display = index === 0 ? "block" : "none";
+          break;
         default:
-          return model.type === "text" || model.type === "multimodal";
+          button.style.display = "block";
       }
     });
-    relevantModels.forEach((model) => {
-      const option = this.modelSelect.createEl("option", {
-        value: model.id,
-        text: model.name
-      });
-    });
-  }
-  async handleSubmit() {
-    var _a, _b, _c;
-    if (!this.inputEl || !this.providerSelect || !this.modelSelect) return;
-    const prompt = this.inputEl.value.trim();
-    if (!prompt) return;
-    const providerId = this.providerSelect.value;
-    const modelId = this.modelSelect.value;
-    if (!providerId || !modelId) {
-      new import_obsidian4.Notice("\u8BF7\u9009\u62E9\u4E00\u4E2A\u63D0\u4F9B\u5546\u548C\u6A21\u578B", 3e3);
-      return;
-    }
-    const provider = this.providerManager.getProvider(providerId);
-    if (!provider) {
-      new import_obsidian4.Notice("\u9009\u5B9A\u7684\u63D0\u4F9B\u5546\u4E0D\u53EF\u7528", 3e3);
-      return;
-    }
-    (_a = this.submitBtn) == null ? void 0 : _a.setText("Processing...");
-    (_b = this.submitBtn) == null ? void 0 : _b.setAttribute("disabled", "true");
-    try {
-      await this.processRequest(prompt, providerId, modelId);
-    } catch (error) {
-      logger.error("Request failed", error);
-      const errorMessage = error instanceof Error ? error.message : "Unknown error";
-      new import_obsidian4.Notice(`FlowAI Error: ${errorMessage}`, 5e3);
-    } finally {
-      (_c = this.submitBtn) == null ? void 0 : _c.setText("Submit");
-      this.updateSubmitButton();
-    }
-  }
-  async processRequest(prompt, providerId, modelId) {
-    const activeView = this.app.workspace.getActiveViewOfType(import_obsidian4.MarkdownView);
-    if (!activeView) {
-      throw new Error("No active markdown view");
-    }
-    const editor = activeView.editor;
-    const enhancedContextManager = new EnhancedContextManager();
-    const enhancedRequest = await enhancedContextManager.buildEnhancedRequest({
-      prompt,
-      providerId,
-      modelId,
-      mode: this.context.mode,
-      selectedNotes: this.selectedNotes,
-      selectedFolder: this.selectedFolder,
-      selectedFiles: this.selectedFiles,
-      context: {
-        ...this.context,
-        providerManager: this.providerManager
-      },
-      editor,
-      includeCurrentParagraph: true,
-      // 关键：包含当前段落
-      paragraphContextWindow: 1e3
-      // 段落上下文窗口大小
-    });
-    const provider = this.providerManager.getProvider(providerId);
-    if (!provider) {
-      throw new Error(`Provider ${providerId} not found`);
-    }
-    this.close();
-    try {
-      const stream = await provider.createStream(enhancedRequest);
-      await this.processStreamManually(stream, editor);
-    } catch (error) {
-      logger.error("Stream processing failed", error);
-      new import_obsidian4.Notice(`FlowAI Error: ${error instanceof Error ? error.message : "Unknown error"}`);
-    }
-  }
-  async selectNotes() {
-    const modal = createNotePickerModal(this.app, this.plugin, (notes) => {
-      this.selectedNotes = notes;
-      this.updateContextTags();
-      new import_obsidian4.Notice(`\u5DF2\u9009\u62E9 ${notes.length} \u4E2A\u7B14\u8BB0`, 2e3);
-    });
-    modal.open();
-  }
-  async selectFolder() {
-    const modal = createFolderPickerModal(this.app, this.plugin, (folder) => {
-      this.selectedFolder = folder;
-      this.updateContextTags();
-      if (folder) {
-        new import_obsidian4.Notice(`\u5DF2\u9009\u62E9\u6587\u4EF6\u5939: ${folder}`, 2e3);
-      } else {
-        new import_obsidian4.Notice("\u5DF2\u6E05\u9664\u6587\u4EF6\u5939\u9009\u62E9", 2e3);
-      }
-    });
-    modal.open();
-  }
-  async processStreamManually(stream, editor) {
-    const reader = stream.getReader();
-    const decoder = new TextDecoder();
-    let accumulatedText = "";
-    const initialCursor = editor.getCursor();
-    let currentCursor = { ...initialCursor };
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (value) {
-          const chunk = decoder.decode(value, { stream: true });
-          accumulatedText += chunk;
-          const lines = accumulatedText.split("\n");
-          accumulatedText = lines.pop() || "";
-          for (const line of lines) {
-            if (line.startsWith("data: ")) {
-              const data = line.slice(6);
-              if (data === "[DONE]") {
-                return;
-              }
-              try {
-                const parsed = JSON.parse(data);
-                const content = this.extractContentFromStream(parsed);
-                if (content) {
-                  await this.insertContentSafely(editor, content, currentCursor);
-                  currentCursor = { ...editor.getCursor() };
-                }
-              } catch (parseError) {
-                logger.warn("Failed to parse stream data", parseError);
-              }
-            }
-          }
-        }
-      }
-      if (accumulatedText.trim()) {
-        const lines = accumulatedText.split("\n");
-        for (const line of lines) {
-          if (line.startsWith("data: ")) {
-            const data = line.slice(6);
-            if (data !== "[DONE]") {
-              try {
-                const parsed = JSON.parse(data);
-                const content = this.extractContentFromStream(parsed);
-                if (content) {
-                  await this.insertContentSafely(editor, content, currentCursor);
-                  currentCursor = { ...editor.getCursor() };
-                }
-              } catch (parseError) {
-                logger.warn("Failed to parse final stream data", parseError);
-              }
-            }
-          }
-        }
-      }
-    } finally {
-      reader.releaseLock();
-    }
-  }
-  extractContentFromStream(parsed) {
-    var _a, _b, _c;
-    if ((_c = (_b = (_a = parsed.choices) == null ? void 0 : _a[0]) == null ? void 0 : _b.delta) == null ? void 0 : _c.content) {
-      return parsed.choices[0].delta.content;
-    }
-    if (parsed.content) {
-      return parsed.content;
-    }
-    return "";
-  }
-  async insertContentSafely(editor, content, cursor) {
-    try {
-      if (!cursor || typeof cursor.line !== "number" || typeof cursor.ch !== "number") {
-        logger.warn("Invalid cursor position for content insertion", cursor);
-        return;
-      }
-      const lastLine = editor.lastLine();
-      if (cursor.line < 0 || cursor.line > lastLine) {
-        logger.warn("Cursor out of bounds during content insertion", { cursor, lastLine });
-        return;
-      }
-      const lineText = editor.getLine(cursor.line);
-      if (lineText === null || lineText === void 0) {
-        logger.warn("Cannot get line text during content insertion", { line: cursor.line });
-        return;
-      }
-      const lines = content.split("\n");
-      if (this.settings.behavior.streamingBehavior === "typewriter") {
-        for (const char of content) {
-          try {
-            if (char === "\n") {
-              editor.replaceRange(char, cursor);
-              cursor.line += 1;
-              cursor.ch = 0;
-            } else {
-              editor.replaceRange(char, cursor);
-              cursor.ch += char.length;
-            }
-            await new Promise((resolve) => setTimeout(resolve, this.settings.behavior.typewriterSpeed));
-          } catch (charError) {
-            logger.error("Error inserting character during typewriter effect", charError);
-            break;
-          }
-        }
-      } else {
-        if (lines.length > 1) {
-          for (let i = 0; i < lines.length; i++) {
-            if (i > 0) {
-              cursor.line += 1;
-              cursor.ch = 0;
-            }
-            editor.replaceRange(lines[i], cursor);
-            cursor.ch = lines[i].length;
-          }
-        } else {
-          editor.replaceRange(content, cursor);
-          cursor.ch += content.length;
-        }
-      }
-      editor.setCursor(cursor);
-    } catch (error) {
-      logger.error("Error during safe content insertion", error);
-    }
-  }
-  handleFileSelect(e) {
-    const input = e.target;
-    const files = Array.from(input.files || []);
-    this.selectedFiles = files;
-    this.updateContextTags();
-    new import_obsidian4.Notice(`${files.length} image(s) selected`);
   }
   updateContextTags() {
-    if (!this.contextTags) return;
-    this.contextTags.innerHTML = "";
-    this.selectedNotes.forEach((note) => {
-      const tag = this.contextTags.createDiv("flowai-context-tag");
-      tag.setText(`\u{1F4C4} ${note}`);
-      const removeBtn = tag.createEl("span", { cls: "flowai-tag-remove", text: "\xD7" });
-      removeBtn.addEventListener("click", () => {
-        this.selectedNotes = this.selectedNotes.filter((n) => n !== note);
-        this.updateContextTags();
-      });
-    });
-    if (this.selectedFolder) {
-      const tag = this.contextTags.createDiv("flowai-context-tag");
-      tag.setText(`\u{1F4C1} ${this.selectedFolder}`);
-      const removeBtn = tag.createEl("span", { cls: "flowai-tag-remove", text: "\xD7" });
-      removeBtn.addEventListener("click", () => {
-        this.selectedFolder = null;
-        this.updateContextTags();
-      });
+    var _a, _b;
+    this.contextTags.empty();
+    if (this.selectedFiles.length === 0 && !this.selectedFolder && this.images.length === 0) {
+      this.contextTags.createSpan({ text: "\u672A\u9009\u62E9\u4EFB\u4F55\u4E0A\u4E0B\u6587" });
     }
     this.selectedFiles.forEach((file) => {
       const tag = this.contextTags.createDiv("flowai-context-tag");
-      tag.setText(`\u{1F5BC}\uFE0F ${file.name}`);
-      const removeBtn = tag.createEl("span", { cls: "flowai-tag-remove", text: "\xD7" });
+      tag.setAttr("title", file.path);
+      tag.createSpan({ text: `\u{1F4C4} ${file.basename}` });
+      const removeBtn = tag.createEl("button", { cls: "flowai-tag-remove", text: "\xD7" });
       removeBtn.addEventListener("click", () => {
         this.selectedFiles = this.selectedFiles.filter((f) => f !== file);
         this.updateContextTags();
       });
     });
-  }
-  positionDialog() {
-    logger.info("Using Obsidian built-in modal positioning - REMOVING ALL MANUAL POSITIONING");
-    logger.info("Dialog positioning handled by Obsidian modal system - no manual intervention needed");
-  }
-  ensureModalVisibility() {
-    logger.info("Ensuring modal visibility");
-    try {
-      if (this.modalEl) {
-        const modalRect = this.modalEl.getBoundingClientRect();
-        if (modalRect.width === 0 || modalRect.height === 0) {
-          logger.warn("Modal has zero dimensions, may be invisible");
-        }
+    if (this.selectedFolder) {
+      const tag = this.contextTags.createDiv("flowai-context-tag");
+      tag.setAttr("title", this.selectedFolder.path);
+      tag.createSpan({ text: `\u{1F4C1} ${this.selectedFolder.name}` });
+      const removeBtn = tag.createEl("button", { cls: "flowai-tag-remove", text: "\xD7" });
+      removeBtn.addEventListener("click", () => {
+        this.selectedFolder = void 0;
+        this.updateContextTags();
+      });
+    }
+    this.images.forEach((_image, index) => {
+      const tag = this.contextTags.createDiv("flowai-context-tag");
+      tag.setAttr("title", `\u56FE\u7247 ${index + 1}`);
+      tag.createSpan({ text: `\u{1F5BC}\uFE0F \u56FE\u7247 ${index + 1}` });
+      const removeBtn = tag.createEl("button", { cls: "flowai-tag-remove", text: "\xD7" });
+      removeBtn.addEventListener("click", () => {
+        this.images = this.images.filter((_, i) => i !== index);
+        this.updateContextTags();
+      });
+    });
+    if (this.currentMode === "vision" /* VISION */) {
+      const hint = this.contextTags.createDiv("flowai-vision-hint");
+      const maxImages = (_b = (_a = this.settings.modes.vision) == null ? void 0 : _a.maxImages) != null ? _b : 1;
+      if (this.images.length === 0) {
+        hint.setText("\u8BF7\u4E0A\u4F20\u81F3\u5C11\u4E00\u5F20\u56FE\u7247\u4EE5\u5F00\u59CB\u8BC6\u522B\u3002");
+      } else {
+        const count = Math.min(this.images.length, maxImages);
+        hint.setText(`\u5C06\u5206\u6790\u524D ${count} \u5F20\u56FE\u7247\uFF08\u6700\u591A ${maxImages} \u5F20\uFF09\u3002`);
       }
-      if (this.contentEl) {
-        const contentRect = this.contentEl.getBoundingClientRect();
-        if (contentRect.width === 0 || contentRect.height === 0) {
-          logger.warn("Content has zero dimensions, may be invisible");
-        }
-      }
-    } catch (error) {
-      logger.error("Error checking modal visibility", error);
     }
   }
-  cleanup() {
-    this.selectedFiles = [];
-    this.selectedNotes = [];
-    this.selectedFolder = null;
+  renderFreeChatHistory(container) {
+    if (this.currentMode !== "free" /* FREE_CHAT */) {
+      if (this.freeChatHistoryEl) {
+        this.freeChatHistoryEl.remove();
+        this.freeChatHistoryEl = void 0;
+      }
+      if (this.freeChatListener) {
+        eventBus.off("free-chat-response", this.freeChatListener);
+        this.freeChatListener = void 0;
+      }
+      return;
+    }
+    if (!this.freeChatHistoryEl) {
+      this.freeChatHistoryEl = container.createDiv("flowai-freechat-history");
+    }
+    this.renderFreeChatEntries();
+    if (!this.freeChatListener) {
+      this.freeChatListener = (payload) => {
+        if (this.pendingFreeChatPrompts.length === 0) {
+          return;
+        }
+        const expected = this.pendingFreeChatPrompts.shift();
+        if (expected && expected.trim() !== payload.prompt.trim()) {
+          this.pendingFreeChatPrompts.unshift(expected);
+          return;
+        }
+        this.appendFreeChatHistoryEntry("assistant", payload.response);
+      };
+      eventBus.on("free-chat-response", this.freeChatListener);
+    }
+  }
+  renderFreeChatEntries() {
+    if (!this.freeChatHistoryEl) return;
+    this.freeChatHistoryEl.empty();
+    if (this.freeChatEntries.length === 0) {
+      this.freeChatHistoryEl.createDiv({ text: "\u5C1A\u65E0\u5BF9\u8BDD", cls: "flowai-freechat-placeholder" });
+      return;
+    }
+    this.freeChatEntries.forEach((entry) => {
+      const card = this.freeChatHistoryEl.createDiv("flowai-freechat-entry");
+      if (entry.role === "assistant") {
+        card.addClass("flowai-freechat-entry--assistant");
+      }
+      card.createDiv({
+        text: entry.role === "user" ? "\u6211" : "FlowAI",
+        cls: "flowai-freechat-entry__role"
+      });
+      card.createDiv({ text: entry.text, cls: "flowai-freechat-entry__text" });
+    });
+    this.freeChatHistoryEl.scrollTop = this.freeChatHistoryEl.scrollHeight;
+  }
+  appendFreeChatHistoryEntry(role, text) {
+    const maxEntries = Math.max(1, this.settings.modes.freeChat.maxHistoryLength) * 2;
+    this.freeChatEntries.push({ role, text });
+    if (this.freeChatEntries.length > maxEntries) {
+      this.freeChatEntries.splice(0, this.freeChatEntries.length - maxEntries);
+    }
+    this.renderFreeChatEntries();
+  }
+  autoResizeTextarea() {
+    this.inputTextarea.style.height = "auto";
+    const newHeight = Math.min(this.inputTextarea.scrollHeight, 300);
+    this.inputTextarea.style.height = newHeight + "px";
+  }
+  handleKeydown(event) {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      this.submit();
+    }
+    if (event.key === "Escape") {
+      this.close();
+    }
+    if (event.key === "@" && this.currentMode === "free" /* FREE_CHAT */) {
+      event.preventDefault();
+      this.handleNotePickerTrigger();
+    }
+  }
+  handleNotePickerTrigger() {
+    this.handleNotePicker();
+  }
+  handleImageUpload() {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.multiple = true;
+    input.onchange = (event) => {
+      var _a, _b;
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
+      if (this.currentMode === "vision" /* VISION */) {
+        const maxImages = (_b = (_a = this.settings.modes.vision) == null ? void 0 : _a.maxImages) != null ? _b : 1;
+        const available = maxImages - this.images.length;
+        if (available <= 0) {
+          new import_obsidian6.Notice(`\u6700\u591A\u4E0A\u4F20 ${maxImages} \u5F20\u56FE\u7247\u7528\u4E8E\u8BC6\u522B`, 2e3);
+          return;
+        }
+        const accepted = files.slice(0, available);
+        this.images.push(...accepted);
+        if (accepted.length < files.length) {
+          new import_obsidian6.Notice(`\u5DF2\u8FBE\u5230\u6700\u5927\u56FE\u7247\u6570\u91CF\uFF08${maxImages}\uFF09`, 2e3);
+        }
+      } else {
+        this.images.push(...files);
+      }
+      this.updateContextTags();
+    };
+    input.click();
+  }
+  handleNotePicker() {
+    var _a, _b;
+    const modal = createNotePickerModal(this.app, {
+      config: this.settings.context.notePicker,
+      initialSelection: this.selectedFiles,
+      activeFolder: (_b = (_a = this.app.workspace.getActiveFile()) == null ? void 0 : _a.parent) == null ? void 0 : _b.path,
+      onConfirm: (files) => {
+        const uniqueFiles = {};
+        files.forEach((file) => {
+          uniqueFiles[file.path] = file;
+        });
+        this.selectedFiles = Object.values(uniqueFiles).slice(0, this.settings.context.notePicker.maxSelections);
+        this.updateContextTags();
+      }
+    });
+    modal.open();
+  }
+  handleFolderPicker() {
+    const modal = createFolderPickerModal(this.app, {
+      config: this.settings.context.folderPicker,
+      initialFolder: this.selectedFolder,
+      onConfirm: (folder) => {
+        this.selectedFolder = folder;
+        this.updateContextTags();
+      }
+    });
+    modal.open();
+  }
+  populateProviders() {
+    this.providerSelect.empty();
+    const providers = this.settings.providers.filter((p) => p.enabled);
+    logger.info("Populating providers - \u4E25\u683C\u8C03\u8BD5\u6A21\u5F0F", {
+      totalProviders: this.settings.providers.length,
+      enabledProviders: providers.length,
+      enabledProviderIds: providers.map((p) => ({ id: p.id, name: p.name, type: p.type })),
+      currentProviderId: this.getCurrentProviderId()
+    });
+    providers.forEach((provider) => {
+      const displayText = provider.type === "kimi" ? `${provider.name} (Kimi)` : provider.type === "doubao" ? `${provider.name} (\u8C46\u5305)` : provider.type === "gemini" ? `${provider.name} (Gemini)` : provider.type === "qwen" ? `${provider.name} (Qwen)` : provider.isCustom ? `${provider.name} (${provider.type})` : provider.name;
+      const option = this.providerSelect.createEl("option", {
+        value: provider.id,
+        text: displayText
+      });
+      if (provider.id === this.getCurrentProviderId()) {
+        option.selected = true;
+        logger.info("Selected provider - \u4E25\u683C\u8C03\u8BD5\u6A21\u5F0F", {
+          selectedProviderId: provider.id,
+          selectedProviderName: provider.name,
+          selectedProviderType: provider.type
+        });
+      }
+    });
+    if (this.providerSelect.value === "" && providers.length > 0) {
+      this.providerSelect.value = providers[0].id;
+      logger.info("Auto-selected first available provider - \u4E25\u683C\u8C03\u8BD5\u6A21\u5F0F", {
+        selectedProviderId: providers[0].id,
+        selectedProviderName: providers[0].name,
+        selectedProviderType: providers[0].type
+      });
+    }
+  }
+  populateModels() {
+    this.modelSelect.empty();
+    const providerId = this.providerSelect.value;
+    const provider = this.settings.providers.find((p) => p.id === providerId);
+    if (provider) {
+      provider.models.forEach((model) => {
+        const option = this.modelSelect.createEl("option", {
+          value: model.id,
+          text: model.name
+        });
+        if (model.id === this.getCurrentModelId(providerId)) {
+          option.selected = true;
+        }
+      });
+    }
+  }
+  getCurrentProviderId() {
+    const hardcodedAssignment = this.currentMode === "image" /* IMAGE_GEN */ ? this.settings.modelAssignment.image.providerId : this.settings.modelAssignment.text.providerId;
+    const enabledProviders = this.settings.providers.filter((p) => p.enabled);
+    const hardcodedProviderExists = enabledProviders.some((p) => p.id === hardcodedAssignment);
+    if (!hardcodedProviderExists && enabledProviders.length > 0) {
+      logger.info("Using first enabled provider instead of hardcoded assignment", {
+        hardcodedAssignment,
+        availableProviders: enabledProviders.map((p) => p.id),
+        selectedProvider: enabledProviders[0].id
+      });
+      return enabledProviders[0].id;
+    }
+    return hardcodedAssignment;
+  }
+  getCurrentModelId(providerId) {
+    const hardcodedModelId = this.currentMode === "image" /* IMAGE_GEN */ ? this.settings.modelAssignment.image.modelId : this.settings.modelAssignment.text.modelId;
+    if (providerId) {
+      const provider = this.settings.providers.find((p) => p.id === providerId);
+      if (provider && provider.models.length > 0) {
+        logger.info("Using first available model for provider", {
+          providerId,
+          modelId: provider.models[0].id,
+          modelName: provider.models[0].name
+        });
+        return provider.models[0].id;
+      }
+    }
+    return hardcodedModelId;
+  }
+  submit() {
+    var _a, _b;
+    const prompt = this.inputTextarea.value.trim();
+    if (this.currentMode === "continue" /* CONTINUE */) {
+      if (!prompt) {
+        logger.info("Using default continue template for empty prompt");
+      }
+    } else if (this.currentMode === "rewrite" /* REWRITE */) {
+      if (!prompt) {
+        logger.info("Using default rewrite template for empty prompt");
+      }
+    } else if (this.currentMode === "free" /* FREE_CHAT */ || this.currentMode === "image" /* IMAGE_GEN */) {
+      if (!prompt) {
+        new import_obsidian6.Notice("\u8BF7\u8F93\u5165\u63D0\u793A\u8BCD", 2e3);
+        return;
+      }
+    } else if (this.currentMode === "vision" /* VISION */) {
+      if (this.images.length === 0) {
+        new import_obsidian6.Notice("\u8BF7\u4E0A\u4F20\u81F3\u5C11\u4E00\u5F20\u56FE\u7247", 2e3);
+        return;
+      }
+    }
+    const selectedProviderId = ((_a = this.providerSelect) == null ? void 0 : _a.value) || this.getCurrentProviderId();
+    const selectedModelId = ((_b = this.modelSelect) == null ? void 0 : _b.value) || this.getCurrentModelId(selectedProviderId);
+    logger.info("Dialog submission - \u4E25\u683C\u8C03\u8BD5\u6A21\u5F0F", {
+      selectedProviderId,
+      selectedModelId,
+      currentMode: this.currentMode,
+      promptLength: prompt.length,
+      hasPosition: !!this.context.position
+    });
+    if (this.currentMode === "free" /* FREE_CHAT */ && prompt) {
+      this.pendingFreeChatPrompts.push(prompt);
+      this.appendFreeChatHistoryEntry("user", prompt);
+    }
+    const data = {
+      mode: this.currentMode,
+      prompt,
+      // Empty prompt is OK for continue/rewrite modes
+      noteContext: this.selectedFiles,
+      folderContext: this.selectedFolder || void 0,
+      position: this.context.position,
+      // CRITICAL FIX: 传递@符号位置用于删除
+      options: {
+        providerId: selectedProviderId,
+        modelId: selectedModelId,
+        images: this.images.slice()
+      }
+    };
+    eventBus.emit("dialog-submitted", data);
+    if (this.currentMode === "free" /* FREE_CHAT */) {
+      this.inputTextarea.value = "";
+      this.inputTextarea.focus();
+    } else {
+      this.close();
+    }
   }
 };
-var createFlowAIDialog = (app, plugin, context, settings, streamProcessor, providerManager, contextManager) => {
-  return new FlowAIDialog(
-    app,
-    plugin,
-    context,
-    settings,
-    streamProcessor,
-    providerManager,
-    contextManager
-  );
-};
-var createEnhancedFlowAIDialog = (app, plugin, context, settings, streamProcessor, providerManager, contextManager) => {
-  return new EnhancedFlowAIDialog(
-    app,
-    plugin,
-    context,
-    settings,
-    streamProcessor,
-    providerManager,
-    contextManager
-  );
+function createDialogManager(app, settings) {
+  return new DialogManager(app, settings);
+}
+var DialogManager = class {
+  constructor(app, settings) {
+    this.app = app;
+    this.settings = settings;
+    this.activeDialog = null;
+  }
+  open(context, options) {
+    if (this.activeDialog) {
+      this.activeDialog.close();
+    }
+    this.activeDialog = new FlowAIDialog(
+      this.app,
+      context,
+      this.settings
+    );
+    if (options == null ? void 0 : options.images) {
+      this.activeDialog.images = options.images;
+    }
+    this.activeDialog.onClose = () => {
+      this.activeDialog = null;
+    };
+    this.activeDialog.open();
+  }
+  destroy() {
+    if (this.activeDialog) {
+      this.activeDialog.close();
+      this.activeDialog = null;
+    }
+  }
+  isDialogOpen() {
+    return this.activeDialog !== null;
+  }
 };
 
 // src/core/SymbolDetector.ts
-var import_debounce = __toESM(require_debounce());
+init_Logger();
 var SymbolDetector = class {
-  constructor(app, settings) {
-    this.lastPosition = null;
-    this.app = app;
-    this.settings = settings;
-    this.debouncedCheck = (0, import_debounce.default)(this.checkForSymbol.bind(this), 300);
+  constructor(_app, settings, triggerCallback) {
+    this.debounceTimer = null;
+    this.lastDetection = null;
+    this.pendingSymbol = null;
+    this.config = {
+      triggerSymbols: this.buildTriggerList(settings.trigger.defaultSymbol),
+      debounceTime: settings.trigger.debounceTime,
+      enableDetection: true
+    };
+    this.triggerCallback = triggerCallback;
   }
-  handleEditorChange(editor, view) {
-    logger.debug("Editor change detected", { isEnabled: this.isEnabled() });
-    if (!this.isEnabled()) return;
-    this.debouncedCheck(editor);
+  updateSettings(settings) {
+    this.config = {
+      triggerSymbols: this.buildTriggerList(settings.trigger.defaultSymbol),
+      debounceTime: settings.trigger.debounceTime,
+      enableDetection: true
+    };
+  }
+  handleEditorChange(_editor) {
+    if (!this.config.enableDetection) return;
+    this.resetDetection();
   }
   handleKeyup(event, editor) {
-    logger.debug("Keyup event", { key: event.key, isEnabled: this.isEnabled() });
-    if (!this.isEnabled()) return;
-    if (event.key === "@" || event.key === "#") {
-      logger.debug("Trigger key detected", event.key);
-      this.checkForSymbol(editor);
+    if (!this.config.enableDetection) {
+      return;
     }
+    const symbol = this.mapEventToSymbol(event);
+    if (!symbol) {
+      return;
+    }
+    if (this.isInSpecialContext(editor)) {
+      return;
+    }
+    this.pendingSymbol = symbol;
+    if (this.debounceTimer) {
+      window.clearTimeout(this.debounceTimer);
+    }
+    this.debounceTimer = window.setTimeout(() => {
+      const pending = this.pendingSymbol;
+      this.pendingSymbol = null;
+      if (pending) {
+        this.performDetection(pending, editor);
+      }
+    }, this.config.debounceTime);
   }
-  checkForSymbol(editor) {
+  buildTriggerList(defaultSymbol) {
+    const base = ["@", "#"];
+    if (!base.includes(defaultSymbol)) {
+      base.push(defaultSymbol);
+    }
+    return Array.from(new Set(base));
+  }
+  performDetection(symbol, editor) {
     try {
-      logger.debug("Checking for symbol", { isEnabled: this.isEnabled() });
-      if (!this.isEnabled()) {
-        logger.debug("Symbol detection disabled");
-        return;
-      }
       const cursor = editor.getCursor();
-      logger.debug("Current cursor position", cursor);
-      const line = editor.getLine(cursor.line);
-      logger.debug("Current line text", { line, cursor });
-      const beforeCursor = line.substring(0, cursor.ch);
-      const afterCursor = line.substring(cursor.ch);
-      logger.debug("Text analysis", { beforeCursor, afterCursor });
-      const symbolMatch = beforeCursor.match(/[@#]$/);
-      logger.debug("Symbol match check", { symbolMatch, beforeCursor });
-      if (!symbolMatch) return;
-      const symbol = symbolMatch[0];
-      logger.debug("Symbol found", symbol);
-      if (this.isPartOfWord(beforeCursor, symbol)) {
-        logger.debug("Symbol is part of word, ignoring");
-        return;
+      const result = this.detectSymbolAtCursor(symbol, editor, cursor);
+      if (result.isValid && this.isNewDetection(result)) {
+        this.lastDetection = result;
+        this.triggerCallback(result.symbol, editor, result.position);
       }
-      if (this.lastPosition && this.lastPosition.line === cursor.line && this.lastPosition.ch === cursor.ch) {
-        logger.debug("Same position as last detection, ignoring");
-        return;
-      }
-      this.lastPosition = { ...cursor };
-      logger.info("Symbol detected - emitting event", { symbol, position: cursor });
-      eventBus.emit("symbol-detected", { symbol, position: cursor });
     } catch (error) {
-      logger.error("Error in symbol detection", error);
+      logger.error("Symbol detection error", error);
     }
   }
-  isPartOfWord(beforeCursor, symbol) {
-    const remainingText = beforeCursor.slice(0, -1);
-    if (remainingText.length > 0) {
-      const lastChar = remainingText.slice(-1);
-      if (/[a-zA-Z0-9_]/.test(lastChar)) {
-        return true;
-      }
+  detectSymbolAtCursor(symbol, editor, cursor) {
+    const line = editor.getLine(cursor.line) || "";
+    const charBeforeCursor = cursor.ch > 0 ? line[cursor.ch - 1] : "";
+    const charAtCursor = cursor.ch < line.length ? line[cursor.ch] : "";
+    const hasSymbol = charBeforeCursor === symbol || charAtCursor === symbol;
+    const symbolPosition = charBeforeCursor === symbol ? { line: cursor.line, ch: cursor.ch - 1 } : { line: cursor.line, ch: cursor.ch };
+    if (!hasSymbol) {
+      return {
+        symbol,
+        position: cursor,
+        context: "",
+        isValid: false
+      };
     }
+    const context = this.extractContextAroundCursor(editor, cursor);
+    const isValid = this.isValidContext(symbol, context, line, symbolPosition.ch);
+    return {
+      symbol,
+      position: symbolPosition,
+      context,
+      isValid
+    };
+  }
+  extractContextAroundCursor(editor, cursor) {
+    const line = editor.getLine(cursor.line) || "";
+    const start = Math.max(0, cursor.ch - 30);
+    const end = Math.min(line.length, cursor.ch + 30);
+    return line.substring(start, end);
+  }
+  isValidContext(symbol, context, line, symbolIndex) {
+    if (!context.trim()) {
+      return false;
+    }
+    const charBefore = symbolIndex > 0 ? line.charAt(symbolIndex - 1) : "";
+    const charAfter = symbolIndex + 1 < line.length ? line.charAt(symbolIndex + 1) : "";
+    const isWordBefore = this.isWordChar(charBefore);
+    const isWordAfter = this.isWordChar(charAfter);
     if (symbol === "@") {
-      const emailPattern = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]*$/;
-      if (emailPattern.test(beforeCursor)) {
-        return true;
+      if (isWordBefore && isWordAfter) {
+        return false;
+      }
+      const word = this.extractWord(line, symbolIndex);
+      if (/^[\w.+-]+@[\w.-]+$/.test(word)) {
+        return false;
       }
     }
     if (symbol === "#") {
-      const hashtagPattern = /#[a-zA-Z0-9_]*$/;
-      if (hashtagPattern.test(beforeCursor)) {
-        return true;
+      if (isWordBefore) {
+        return false;
       }
     }
+    if (context.includes("```") || context.includes("http")) {
+      return false;
+    }
+    return true;
+  }
+  extractWord(line, symbolIndex) {
+    let start = symbolIndex;
+    while (start > 0 && !/\s/.test(line.charAt(start - 1))) {
+      start--;
+    }
+    let end = symbolIndex + 1;
+    while (end < line.length && !/\s/.test(line.charAt(end))) {
+      end++;
+    }
+    return line.substring(start, end);
+  }
+  isWordChar(char) {
+    return !!char && /[\p{L}\p{N}_]/u.test(char);
+  }
+  isNewDetection(result) {
+    if (!this.lastDetection) return true;
+    return result.symbol !== this.lastDetection.symbol || result.position.line !== this.lastDetection.position.line || result.position.ch !== this.lastDetection.position.ch;
+  }
+  mapEventToSymbol(event) {
+    if (event.key === "@" || event.key === "2" && event.shiftKey) {
+      return this.config.triggerSymbols.includes("@") ? "@" : null;
+    }
+    if (event.key === "#" || event.key === "3" && event.shiftKey) {
+      return this.config.triggerSymbols.includes("#") ? "#" : null;
+    }
+    return null;
+  }
+  isInSpecialContext(editor) {
+    const cursor = editor.getCursor();
+    const line = editor.getLine(cursor.line) || "";
+    if (this.isInCodeBlock(editor, cursor.line)) return true;
+    if (this.isInLink(line, cursor.ch)) return true;
+    if (this.isInInlineCode(line, cursor.ch)) return true;
     return false;
   }
-  updateSettings(settings) {
-    this.settings = settings;
+  isInCodeBlock(editor, lineNumber) {
+    let codeBlockCount = 0;
+    for (let i = 0; i <= lineNumber; i++) {
+      const line = editor.getLine(i) || "";
+      if (line.trim().startsWith("```")) {
+        codeBlockCount++;
+      }
+    }
+    return codeBlockCount % 2 === 1;
   }
-  resetPosition() {
-    this.lastPosition = null;
+  isInLink(line, charIndex) {
+    const before = line.substring(0, charIndex);
+    const after = line.substring(charIndex);
+    const hasOpeningBracket = before.includes("[") && !before.includes("]");
+    const hasClosingBracket = after.includes("]") && !after.includes("[");
+    const hasOpeningParen = before.includes("(") && !before.includes(")");
+    const hasClosingParen = after.includes(")") && !after.includes("(");
+    return hasOpeningBracket && hasClosingBracket || hasOpeningParen && hasClosingParen;
   }
-  isEnabled() {
-    var _a;
-    return (_a = this.settings.behavior.enableSymbolDetection) != null ? _a : true;
+  isInInlineCode(line, charIndex) {
+    const before = line.substring(0, charIndex);
+    const after = line.substring(charIndex);
+    const backtickCount = (before.match(/`/g) || []).length;
+    const hasOpeningBacktick = backtickCount % 2 === 1;
+    const hasClosingBacktick = after.includes("`");
+    return hasOpeningBacktick && hasClosingBacktick;
   }
-  getDebounceDelay() {
-    var _a;
-    return (_a = this.settings.behavior.symbolDetectionDelay) != null ? _a : 300;
+  resetDetection() {
+    if (this.debounceTimer) {
+      window.clearTimeout(this.debounceTimer);
+      this.debounceTimer = null;
+    }
+    this.lastDetection = null;
+    this.pendingSymbol = null;
   }
-  // Utility methods for testing
-  testSymbolDetection(text, position) {
-    const beforeCursor = text.substring(0, position);
-    const symbolMatch = beforeCursor.match(/[@#]$/);
-    if (!symbolMatch) return false;
-    const symbol = symbolMatch[0];
-    return !this.isPartOfWord(beforeCursor, symbol);
+  destroy() {
+    this.resetDetection();
   }
-  getLastPosition() {
-    return this.lastPosition;
+  getConfig() {
+    return { ...this.config };
+  }
+  setTriggerCallback(callback) {
+    this.triggerCallback = callback;
   }
 };
+function createSymbolDetector(app, settings, triggerCallback) {
+  return new SymbolDetector(app, settings, triggerCallback);
+}
 
 // src/ui/SettingsTab.ts
-var import_obsidian8 = require("obsidian");
+var import_obsidian10 = require("obsidian");
 
 // src/ui/AddProviderModal.ts
-var import_obsidian5 = require("obsidian");
+var import_obsidian7 = require("obsidian");
 init_providers();
-var AddProviderModal = class extends import_obsidian5.Modal {
+var AddProviderModal = class extends import_obsidian7.Modal {
   constructor(app, plugin) {
     super(app);
     this.providerName = "";
@@ -3073,7 +4690,6 @@ var AddProviderModal = class extends import_obsidian5.Modal {
     this.baseUrl = "";
     this.apiKey = "";
     this.enabled = true;
-    this.secureStorage = createSecureStorage();
     this.plugin = plugin;
   }
   onOpen() {
@@ -3081,31 +4697,31 @@ var AddProviderModal = class extends import_obsidian5.Modal {
     contentEl.empty();
     contentEl.addClass("flowai-add-provider-modal");
     this.titleEl.setText("\u6DFB\u52A0 AI \u670D\u52A1\u5546");
-    new import_obsidian5.Setting(contentEl).setName("\u670D\u52A1\u5546\u540D\u79F0").setDesc("\u4E3A\u670D\u52A1\u5546\u8BBE\u7F6E\u663E\u793A\u540D\u79F0").addText((text) => text.setPlaceholder("\u4F8B\u5982\uFF1A\u6211\u7684OpenAI API").setValue(this.providerName).onChange((value) => {
+    new import_obsidian7.Setting(contentEl).setName("\u670D\u52A1\u5546\u540D\u79F0").setDesc("\u4E3A\u670D\u52A1\u5546\u8BBE\u7F6E\u663E\u793A\u540D\u79F0").addText((text) => text.setPlaceholder("\u4F8B\u5982\uFF1A\u6211\u7684OpenAI API").setValue(this.providerName).onChange((value) => {
       this.providerName = value.trim();
     }));
-    new import_obsidian5.Setting(contentEl).setName("\u670D\u52A1\u5546\u7C7B\u578B").setDesc("\u9009\u62E9\u670D\u52A1\u5546\u7C7B\u578B\u6216\u81EA\u5B9A\u4E49").addDropdown((dropdown) => dropdown.addOption("openai", "OpenAI").addOption("gemini", "Google Gemini").addOption("doubao", "\u8C46\u5305 (Doubao)").addOption("kimi", "Kimi (Moonshot)").addOption("custom", "\u81EA\u5B9A\u4E49 API").setValue(this.providerType).onChange(async (value) => {
+    new import_obsidian7.Setting(contentEl).setName("\u670D\u52A1\u5546\u7C7B\u578B").setDesc("\u9009\u62E9\u670D\u52A1\u5546\u7C7B\u578B\u6216\u81EA\u5B9A\u4E49").addDropdown((dropdown) => dropdown.addOption("openai", "OpenAI").addOption("gemini", "Google Gemini").addOption("doubao", "\u8C46\u5305 (Doubao)").addOption("kimi", "Kimi (Moonshot)").addOption("qwen", "\u901A\u4E49\u5343\u95EE (Qwen)").addOption("custom", "\u81EA\u5B9A\u4E49 API").setValue(this.providerType).onChange(async (value) => {
       this.providerType = value;
       this.updateDefaultValues();
       this.onOpen();
     }));
-    new import_obsidian5.Setting(contentEl).setName("API \u57FA\u7840 URL").setDesc("API \u7684\u57FA\u7840\u5730\u5740").addText((text) => text.setPlaceholder(this.getDefaultUrl()).setValue(this.baseUrl).onChange((value) => {
+    new import_obsidian7.Setting(contentEl).setName("API \u57FA\u7840 URL").setDesc("API \u7684\u57FA\u7840\u5730\u5740").addText((text) => text.setPlaceholder(this.getDefaultUrl()).setValue(this.baseUrl).onChange((value) => {
       this.baseUrl = value.trim();
     }));
-    new import_obsidian5.Setting(contentEl).setName("API \u5BC6\u94A5").setDesc("\u60A8\u7684 API \u8BBF\u95EE\u5BC6\u94A5").addText((text) => text.setPlaceholder("sk-xxxxxxxxxxxxxxxxxxxxxx").setValue(this.apiKey).onChange((value) => {
+    new import_obsidian7.Setting(contentEl).setName("API \u5BC6\u94A5").setDesc("\u60A8\u7684 API \u8BBF\u95EE\u5BC6\u94A5").addText((text) => text.setPlaceholder("sk-xxxxxxxxxxxxxxxxxxxxxx").setValue(this.apiKey).onChange((value) => {
       this.apiKey = value.trim();
     }));
-    new import_obsidian5.Setting(contentEl).setName("\u542F\u7528\u6B64\u670D\u52A1\u5546").setDesc("\u662F\u5426\u7ACB\u5373\u542F\u7528\u8FD9\u4E2A\u670D\u52A1\u5546").addToggle((toggle) => toggle.setValue(this.enabled).onChange((value) => {
+    new import_obsidian7.Setting(contentEl).setName("\u542F\u7528\u6B64\u670D\u52A1\u5546").setDesc("\u662F\u5426\u7ACB\u5373\u542F\u7528\u8FD9\u4E2A\u670D\u52A1\u5546").addToggle((toggle) => toggle.setValue(this.enabled).onChange((value) => {
       this.enabled = value;
     }));
     const buttonContainer = contentEl.createDiv("flowai-modal-buttons");
-    new import_obsidian5.Setting(buttonContainer).addButton((button) => button.setButtonText("\u6D4B\u8BD5\u8FDE\u63A5").onClick(async () => {
+    new import_obsidian7.Setting(buttonContainer).addButton((button) => button.setButtonText("\u6D4B\u8BD5\u8FDE\u63A5").onClick(async () => {
       await this.testConnection();
     }));
-    new import_obsidian5.Setting(buttonContainer).addButton((button) => button.setButtonText("\u53D6\u6D88").onClick(() => {
+    new import_obsidian7.Setting(buttonContainer).addButton((button) => button.setButtonText("\u53D6\u6D88").onClick(() => {
       this.close();
     }));
-    new import_obsidian5.Setting(buttonContainer).addButton((button) => button.setButtonText("\u4FDD\u5B58").setCta().onClick(async () => {
+    new import_obsidian7.Setting(buttonContainer).addButton((button) => button.setButtonText("\u4FDD\u5B58").setCta().onClick(async () => {
       await this.saveProvider();
     }));
   }
@@ -3115,8 +4731,10 @@ var AddProviderModal = class extends import_obsidian5.Modal {
         return "https://api.openai.com/v1";
       case "gemini":
         return "https://generativelanguage.googleapis.com/v1";
+      case "qwen":
+        return "https://dashscope.aliyuncs.com/api/v1";
       case "doubao":
-        return "https://ark.cn-beijing.volces.com/api/v3";
+        return "https://ark.cn-beijing.volces.com/api/v4";
       case "kimi":
         return "https://api.moonshot.cn/v1";
       case "custom":
@@ -3131,7 +4749,7 @@ var AddProviderModal = class extends import_obsidian5.Modal {
   }
   async testConnection() {
     if (!this.providerName || !this.baseUrl || !this.apiKey) {
-      new import_obsidian5.Notice("\u8BF7\u586B\u5199\u6240\u6709\u5FC5\u586B\u5B57\u6BB5", 3e3);
+      new import_obsidian7.Notice("\u8BF7\u586B\u5199\u6240\u6709\u5FC5\u586B\u5B57\u6BB5", 3e3);
       return;
     }
     const testButton = this.contentEl.querySelector(".flowai-modal-buttons button");
@@ -3152,13 +4770,13 @@ var AddProviderModal = class extends import_obsidian5.Modal {
       };
       const provider = ProviderFactory.createProvider(tempConfig);
       const models = await provider.getModels();
-      new import_obsidian5.Notice(`\u8FDE\u63A5\u6210\u529F\uFF01\u53D1\u73B0 ${models.length} \u4E2A\u53EF\u7528\u6A21\u578B`, 3e3);
+      new import_obsidian7.Notice(`\u8FDE\u63A5\u6210\u529F\uFF01\u53D1\u73B0 ${models.length} \u4E2A\u53EF\u7528\u6A21\u578B`, 3e3);
       if (models.length > 0) {
         this.addDefaultModels(models);
       }
     } catch (error) {
       console.error("\u8FDE\u63A5\u6D4B\u8BD5\u5931\u8D25:", error);
-      new import_obsidian5.Notice(`\u8FDE\u63A5\u5931\u8D25: ${error instanceof Error ? error.message : "\u672A\u77E5\u9519\u8BEF"}`, 5e3);
+      new import_obsidian7.Notice(`\u8FDE\u63A5\u5931\u8D25: ${error instanceof Error ? error.message : "\u672A\u77E5\u9519\u8BEF"}`, 5e3);
     } finally {
       if (testButton) {
         testButton.disabled = false;
@@ -3178,25 +4796,26 @@ var AddProviderModal = class extends import_obsidian5.Modal {
         maxTokens: model.maxTokens || 2e3
       };
     });
-    new import_obsidian5.Notice(`\u5C06\u81EA\u52A8\u6DFB\u52A0 ${defaultModels.length} \u4E2A\u9ED8\u8BA4\u6A21\u578B`, 2e3);
+    new import_obsidian7.Notice(`\u5C06\u81EA\u52A8\u6DFB\u52A0 ${defaultModels.length} \u4E2A\u9ED8\u8BA4\u6A21\u578B`, 2e3);
   }
   async saveProvider() {
+    var _a;
     if (!this.providerName) {
-      new import_obsidian5.Notice("\u8BF7\u8F93\u5165\u670D\u52A1\u5546\u540D\u79F0", 3e3);
+      new import_obsidian7.Notice("\u8BF7\u8F93\u5165\u670D\u52A1\u5546\u540D\u79F0", 3e3);
       return;
     }
     if (!this.baseUrl) {
-      new import_obsidian5.Notice("\u8BF7\u8F93\u5165API\u57FA\u7840URL", 3e3);
+      new import_obsidian7.Notice("\u8BF7\u8F93\u5165API\u57FA\u7840URL", 3e3);
       return;
     }
     if (!this.apiKey) {
-      new import_obsidian5.Notice("\u8BF7\u8F93\u5165API\u5BC6\u94A5", 3e3);
+      new import_obsidian7.Notice("\u8BF7\u8F93\u5165API\u5BC6\u94A5", 3e3);
       return;
     }
     try {
       const existingProvider = this.plugin.getSettings().providers.find((p) => p.name === this.providerName);
       if (existingProvider) {
-        new import_obsidian5.Notice("\u5DF2\u5B58\u5728\u540C\u540D\u670D\u52A1\u5546", 3e3);
+        new import_obsidian7.Notice("\u5DF2\u5B58\u5728\u540C\u540D\u670D\u52A1\u5546", 3e3);
         return;
       }
       const newProvider = {
@@ -3208,21 +4827,15 @@ var AddProviderModal = class extends import_obsidian5.Modal {
         baseUrl: this.baseUrl,
         models: this.getDefaultModels(),
         enabled: this.enabled,
-        isCustom: this.providerType === "custom",
-        createdAt: Date.now(),
-        updatedAt: Date.now()
+        isCustom: this.providerType === "custom"
       };
       await this.plugin.getConfigurationManager().addProvider(newProvider);
-      await this.secureStorage.store(`provider_${newProvider.id}_api_key`, this.apiKey);
-      new import_obsidian5.Notice("\u670D\u52A1\u5546\u6DFB\u52A0\u6210\u529F\uFF01", 2e3);
+      new import_obsidian7.Notice("\u670D\u52A1\u5546\u6DFB\u52A0\u6210\u529F\uFF01", 2e3);
       this.close();
-      const settingsTab = this.plugin.getSettingsTab();
-      if (settingsTab) {
-        settingsTab.refresh();
-      }
+      (_a = this.plugin.getSettingsTab()) == null ? void 0 : _a.refresh();
     } catch (error) {
       console.error("\u4FDD\u5B58\u670D\u52A1\u5546\u5931\u8D25:", error);
-      new import_obsidian5.Notice(`\u4FDD\u5B58\u5931\u8D25: ${error instanceof Error ? error.message : "\u672A\u77E5\u9519\u8BEF"}`, 5e3);
+      new import_obsidian7.Notice(`\u4FDD\u5B58\u5931\u8D25: ${error instanceof Error ? error.message : "\u672A\u77E5\u9519\u8BEF"}`, 5e3);
     }
   }
   getDefaultModels() {
@@ -3236,8 +4849,7 @@ var AddProviderModal = class extends import_obsidian5.Modal {
             contextLength: 16384,
             supportsImages: false,
             supportsStreaming: true,
-            maxTokens: 4096,
-            description: "OpenAI GPT-3.5 Turbo \u6A21\u578B"
+            maxTokens: 4096
           },
           {
             id: "gpt-4-turbo",
@@ -3246,31 +4858,28 @@ var AddProviderModal = class extends import_obsidian5.Modal {
             contextLength: 128e3,
             supportsImages: false,
             supportsStreaming: true,
-            maxTokens: 4096,
-            description: "OpenAI GPT-4 Turbo \u6A21\u578B"
+            maxTokens: 4096
           }
         ];
       case "doubao":
         return [
           {
-            id: "doubao-pro-32k",
-            name: "Doubao Pro 32K",
+            id: "doubao-seed-1-6-lite-251015",
+            name: "Doubao Seed 1.6 Lite (251015)",
             type: "text",
-            contextLength: 32e3,
-            supportsImages: false,
-            supportsStreaming: true,
-            maxTokens: 4e3,
-            description: "\u8C46\u5305\u4E13\u4E1A\u7248\uFF0C\u652F\u630132K\u4E0A\u4E0B\u6587"
-          },
-          {
-            id: "doubao-vision",
-            name: "Doubao Vision",
-            type: "vision",
-            contextLength: 8e3,
+            contextLength: 256e3,
             supportsImages: true,
             supportsStreaming: true,
-            maxTokens: 2e3,
-            description: "\u8C46\u5305\u89C6\u89C9\u6A21\u578B\uFF0C\u652F\u6301\u56FE\u7247\u8BC6\u522B"
+            maxTokens: 32e3
+          },
+          {
+            id: "doubao-seed-1-6-vision-250815",
+            name: "Doubao Seed 1.6 Vision (250815)",
+            type: "vision",
+            contextLength: 256e3,
+            supportsImages: true,
+            supportsStreaming: true,
+            maxTokens: 32e3
           }
         ];
       case "kimi":
@@ -3283,8 +4892,7 @@ var AddProviderModal = class extends import_obsidian5.Modal {
             contextLength: 128e3,
             supportsImages: false,
             supportsStreaming: true,
-            maxTokens: 4e3,
-            description: "Kimi \u6700\u65B0 Turbo \u6A21\u578B\uFF0C128K\u4E0A\u4E0B\u6587\uFF0C\u6027\u80FD\u4F18\u5F02"
+            maxTokens: 4e3
           },
           {
             id: "kimi-latest",
@@ -3293,8 +4901,7 @@ var AddProviderModal = class extends import_obsidian5.Modal {
             contextLength: 128e3,
             supportsImages: false,
             supportsStreaming: true,
-            maxTokens: 4e3,
-            description: "Kimi \u6700\u65B0\u7248\u672C\uFF0C\u81EA\u52A8\u6307\u5411\u6700\u65B0\u6A21\u578B"
+            maxTokens: 4e3
           },
           // 原有的 Moonshot 模型（向后兼容）
           {
@@ -3304,8 +4911,7 @@ var AddProviderModal = class extends import_obsidian5.Modal {
             contextLength: 8e3,
             supportsImages: false,
             supportsStreaming: true,
-            maxTokens: 2e3,
-            description: "Kimi Moonshot V1 8K \u6A21\u578B"
+            maxTokens: 2e3
           },
           {
             id: "moonshot-v1-32k",
@@ -3314,8 +4920,7 @@ var AddProviderModal = class extends import_obsidian5.Modal {
             contextLength: 32e3,
             supportsImages: false,
             supportsStreaming: true,
-            maxTokens: 4e3,
-            description: "Kimi Moonshot V1 32K \u6A21\u578B"
+            maxTokens: 4e3
           },
           {
             id: "moonshot-v1-128k",
@@ -3324,8 +4929,7 @@ var AddProviderModal = class extends import_obsidian5.Modal {
             contextLength: 128e3,
             supportsImages: false,
             supportsStreaming: true,
-            maxTokens: 4e3,
-            description: "Kimi Moonshot V1 128K \u6A21\u578B"
+            maxTokens: 4e3
           }
         ];
       case "gemini":
@@ -3337,8 +4941,28 @@ var AddProviderModal = class extends import_obsidian5.Modal {
             contextLength: 32768,
             supportsImages: false,
             supportsStreaming: true,
-            maxTokens: 8192,
-            description: "Google Gemini Pro \u6A21\u578B"
+            maxTokens: 8192
+          }
+        ];
+      case "qwen":
+        return [
+          {
+            id: "qwen-plus",
+            name: "Qwen Plus",
+            type: "text",
+            contextLength: 32768,
+            supportsImages: false,
+            supportsStreaming: true,
+            maxTokens: 8192
+          },
+          {
+            id: "qwen-max",
+            name: "Qwen Max",
+            type: "text",
+            contextLength: 65536,
+            supportsImages: false,
+            supportsStreaming: true,
+            maxTokens: 8192
           }
         ];
       case "custom":
@@ -3351,8 +4975,7 @@ var AddProviderModal = class extends import_obsidian5.Modal {
             contextLength: 8e3,
             supportsImages: false,
             supportsStreaming: true,
-            maxTokens: 2e3,
-            description: "\u81EA\u5B9A\u4E49API\u6A21\u578B"
+            maxTokens: 2e3
           }
         ];
     }
@@ -3370,12 +4993,12 @@ var createAddProviderModal = (app, plugin) => {
 };
 
 // src/ui/EditProviderModal.ts
-var import_obsidian7 = require("obsidian");
+var import_obsidian9 = require("obsidian");
 init_providers();
 
 // src/ui/ModelManagerModal.ts
-var import_obsidian6 = require("obsidian");
-var ModelManagerModal = class extends import_obsidian6.Modal {
+var import_obsidian8 = require("obsidian");
+var ModelManagerModal = class extends import_obsidian8.Modal {
   constructor(app, plugin, provider) {
     super(app);
     this.plugin = plugin;
@@ -3407,36 +5030,36 @@ var ModelManagerModal = class extends import_obsidian6.Modal {
       modelContainer.style.borderRadius = "8px";
       modelContainer.style.padding = "16px";
       modelContainer.style.marginBottom = "12px";
-      new import_obsidian6.Setting(modelContainer).setName(`\u6A21\u578B: ${model.name}`).setDesc(`ID: ${model.id}`).addButton((button) => button.setButtonText("\u5220\u9664").setWarning().onClick(() => {
+      new import_obsidian8.Setting(modelContainer).setName(`\u6A21\u578B: ${model.name}`).setDesc(`ID: ${model.id}`).addButton((button) => button.setButtonText("\u5220\u9664").setWarning().onClick(() => {
         this.removeModel(index);
       }));
-      new import_obsidian6.Setting(modelContainer).setName("\u6A21\u578B\u540D\u79F0").addText((text) => text.setPlaceholder("\u6A21\u578B\u663E\u793A\u540D\u79F0").setValue(model.name).onChange((value) => {
+      new import_obsidian8.Setting(modelContainer).setName("\u6A21\u578B\u540D\u79F0").addText((text) => text.setPlaceholder("\u6A21\u578B\u663E\u793A\u540D\u79F0").setValue(model.name).onChange((value) => {
         this.models[index].name = value.trim();
       }));
-      new import_obsidian6.Setting(modelContainer).setName("\u6A21\u578BID").addText((text) => text.setPlaceholder("\u6A21\u578B\u552F\u4E00\u6807\u8BC6\u7B26").setValue(model.id).onChange((value) => {
+      new import_obsidian8.Setting(modelContainer).setName("\u6A21\u578BID").addText((text) => text.setPlaceholder("\u6A21\u578B\u552F\u4E00\u6807\u8BC6\u7B26").setValue(model.id).onChange((value) => {
         this.models[index].id = value.trim();
       }));
-      new import_obsidian6.Setting(modelContainer).setName("\u6A21\u578B\u7C7B\u578B").addDropdown((dropdown) => dropdown.addOption("text", "\u6587\u672C\u751F\u6210").addOption("image", "\u56FE\u50CF\u751F\u6210").addOption("vision", "\u56FE\u50CF\u8BC6\u522B").setValue(model.type).onChange((value) => {
+      new import_obsidian8.Setting(modelContainer).setName("\u6A21\u578B\u7C7B\u578B").addDropdown((dropdown) => dropdown.addOption("text", "\u6587\u672C\u751F\u6210").addOption("image", "\u56FE\u50CF\u751F\u6210").addOption("vision", "\u56FE\u50CF\u8BC6\u522B").setValue(model.type).onChange((value) => {
         this.models[index].type = value;
       }));
-      new import_obsidian6.Setting(modelContainer).setName("\u4E0A\u4E0B\u6587\u957F\u5EA6").addText((text) => text.setPlaceholder("8000").setValue(model.contextLength.toString()).onChange((value) => {
+      new import_obsidian8.Setting(modelContainer).setName("\u4E0A\u4E0B\u6587\u957F\u5EA6").addText((text) => text.setPlaceholder("8000").setValue(model.contextLength.toString()).onChange((value) => {
         const num = parseInt(value);
         if (!isNaN(num) && num > 0) {
           this.models[index].contextLength = num;
         }
       }));
-      new import_obsidian6.Setting(modelContainer).setName("\u6700\u5927\u4EE4\u724C\u6570").addText((text) => text.setPlaceholder("2000").setValue(model.maxTokens.toString()).onChange((value) => {
+      new import_obsidian8.Setting(modelContainer).setName("\u6700\u5927\u4EE4\u724C\u6570").addText((text) => text.setPlaceholder("2000").setValue(model.maxTokens.toString()).onChange((value) => {
         const num = parseInt(value);
         if (!isNaN(num) && num > 0) {
           this.models[index].maxTokens = num;
         }
       }));
-      new import_obsidian6.Setting(modelContainer).setName("\u529F\u80FD\u7279\u6027").addToggle((toggle) => toggle.setValue(model.supportsImages).setTooltip("\u652F\u6301\u56FE\u50CF\u5904\u7406").onChange((value) => {
+      new import_obsidian8.Setting(modelContainer).setName("\u529F\u80FD\u7279\u6027").addToggle((toggle) => toggle.setValue(model.supportsImages).setTooltip("\u652F\u6301\u56FE\u50CF\u5904\u7406").onChange((value) => {
         this.models[index].supportsImages = value;
       })).addToggle((toggle) => toggle.setValue(model.supportsStreaming).setTooltip("\u652F\u6301\u6D41\u5F0F\u8F93\u51FA").onChange((value) => {
         this.models[index].supportsStreaming = value;
       }));
-      new import_obsidian6.Setting(modelContainer).setName("\u63CF\u8FF0").addTextArea((text) => text.setPlaceholder("\u6A21\u578B\u7684\u63CF\u8FF0\u4FE1\u606F").setValue(model.description || "").onChange((value) => {
+      new import_obsidian8.Setting(modelContainer).setName("\u63CF\u8FF0").addTextArea((text) => text.setPlaceholder("\u6A21\u578B\u7684\u63CF\u8FF0\u4FE1\u606F").setValue(model.description || "").onChange((value) => {
         this.models[index].description = value.trim();
       }));
     });
@@ -3451,16 +5074,16 @@ var ModelManagerModal = class extends import_obsidian6.Modal {
     let newModelName = "";
     let newModelId = "";
     let newModelType = "text";
-    new import_obsidian6.Setting(addModelContainer).setName("\u6A21\u578B\u540D\u79F0").addText((text) => text.setPlaceholder("\u4F8B\u5982\uFF1AGPT-4 Turbo").onChange((value) => {
+    new import_obsidian8.Setting(addModelContainer).setName("\u6A21\u578B\u540D\u79F0").addText((text) => text.setPlaceholder("\u4F8B\u5982\uFF1AGPT-4 Turbo").onChange((value) => {
       newModelName = value.trim();
     }));
-    new import_obsidian6.Setting(addModelContainer).setName("\u6A21\u578BID").addText((text) => text.setPlaceholder("\u4F8B\u5982\uFF1Agpt-4-turbo").onChange((value) => {
+    new import_obsidian8.Setting(addModelContainer).setName("\u6A21\u578BID").addText((text) => text.setPlaceholder("\u4F8B\u5982\uFF1Agpt-4-turbo").onChange((value) => {
       newModelId = value.trim();
     }));
-    new import_obsidian6.Setting(addModelContainer).setName("\u6A21\u578B\u7C7B\u578B").addDropdown((dropdown) => dropdown.addOption("text", "\u6587\u672C\u751F\u6210").addOption("image", "\u56FE\u50CF\u751F\u6210").addOption("vision", "\u56FE\u50CF\u8BC6\u522B").setValue("text").onChange((value) => {
+    new import_obsidian8.Setting(addModelContainer).setName("\u6A21\u578B\u7C7B\u578B").addDropdown((dropdown) => dropdown.addOption("text", "\u6587\u672C\u751F\u6210").addOption("image", "\u56FE\u50CF\u751F\u6210").addOption("vision", "\u56FE\u50CF\u8BC6\u522B").setValue("text").onChange((value) => {
       newModelType = value;
     }));
-    new import_obsidian6.Setting(addModelContainer).addButton((button) => button.setButtonText("\u6DFB\u52A0\u6A21\u578B").setCta().onClick(() => {
+    new import_obsidian8.Setting(addModelContainer).addButton((button) => button.setButtonText("\u6DFB\u52A0\u6A21\u578B").setCta().onClick(() => {
       if (newModelName && newModelId) {
         this.addModel({
           id: newModelId,
@@ -3479,7 +5102,7 @@ var ModelManagerModal = class extends import_obsidian6.Modal {
         newModelName = "";
         newModelId = "";
       } else {
-        new import_obsidian6.Notice("\u8BF7\u586B\u5199\u6A21\u578B\u540D\u79F0\u548CID", 3e3);
+        new import_obsidian8.Notice("\u8BF7\u586B\u5199\u6A21\u578B\u540D\u79F0\u548CID", 3e3);
       }
     }));
   }
@@ -3489,16 +5112,16 @@ var ModelManagerModal = class extends import_obsidian6.Modal {
     buttonContainer.style.display = "flex";
     buttonContainer.style.gap = "12px";
     buttonContainer.style.justifyContent = "flex-end";
-    new import_obsidian6.Setting(buttonContainer).addButton((button) => button.setButtonText("\u53D6\u6D88").onClick(() => {
+    new import_obsidian8.Setting(buttonContainer).addButton((button) => button.setButtonText("\u53D6\u6D88").onClick(() => {
       this.close();
     }));
-    new import_obsidian6.Setting(buttonContainer).addButton((button) => button.setButtonText("\u4FDD\u5B58").setCta().onClick(async () => {
+    new import_obsidian8.Setting(buttonContainer).addButton((button) => button.setButtonText("\u4FDD\u5B58").setCta().onClick(async () => {
       await this.saveModels();
     }));
   }
   addModel(model) {
     if (this.models.some((m) => m.id === model.id)) {
-      new import_obsidian6.Notice(`\u6A21\u578BID "${model.id}" \u5DF2\u5B58\u5728`, 3e3);
+      new import_obsidian8.Notice(`\u6A21\u578BID "${model.id}" \u5DF2\u5B58\u5728`, 3e3);
       return;
     }
     this.models.push(model);
@@ -3543,14 +5166,14 @@ var ModelManagerModal = class extends import_obsidian6.Modal {
         ids.add(model.id);
       });
       if (errors.length > 0) {
-        new import_obsidian6.Notice(`\u4FDD\u5B58\u5931\u8D25: ${errors.join(", ")}`, 5e3);
+        new import_obsidian8.Notice(`\u4FDD\u5B58\u5931\u8D25: ${errors.join(", ")}`, 5e3);
         return;
       }
       await this.plugin.getConfigurationManager().updateProvider(this.provider.id, {
         models: this.models,
         updatedAt: Date.now()
       });
-      new import_obsidian6.Notice("\u6A21\u578B\u914D\u7F6E\u5DF2\u4FDD\u5B58\uFF01", 2e3);
+      new import_obsidian8.Notice("\u6A21\u578B\u914D\u7F6E\u5DF2\u4FDD\u5B58\uFF01", 2e3);
       this.close();
       const settingsTab = this.plugin.getSettingsTab();
       if (settingsTab) {
@@ -3558,7 +5181,7 @@ var ModelManagerModal = class extends import_obsidian6.Modal {
       }
     } catch (error) {
       console.error("\u4FDD\u5B58\u6A21\u578B\u5931\u8D25:", error);
-      new import_obsidian6.Notice(`\u4FDD\u5B58\u5931\u8D25: ${error instanceof Error ? error.message : "\u672A\u77E5\u9519\u8BEF"}`, 5e3);
+      new import_obsidian8.Notice(`\u4FDD\u5B58\u5931\u8D25: ${error instanceof Error ? error.message : "\u672A\u77E5\u9519\u8BEF"}`, 5e3);
     }
   }
   onClose() {
@@ -3571,10 +5194,9 @@ var createModelManagerModal = (app, plugin, provider) => {
 };
 
 // src/ui/EditProviderModal.ts
-var EditProviderModal = class extends import_obsidian7.Modal {
+var EditProviderModal = class extends import_obsidian9.Modal {
   constructor(app, plugin, provider) {
     super(app);
-    this.secureStorage = createSecureStorage();
     this.plugin = plugin;
     this.provider = provider;
     this.providerName = provider.name;
@@ -3588,28 +5210,28 @@ var EditProviderModal = class extends import_obsidian7.Modal {
     contentEl.empty();
     contentEl.addClass("flowai-edit-provider-modal");
     this.titleEl.setText("\u7F16\u8F91 AI \u670D\u52A1\u5546");
-    new import_obsidian7.Setting(contentEl).setName("\u670D\u52A1\u5546\u540D\u79F0").setDesc("\u4E3A\u670D\u52A1\u5546\u8BBE\u7F6E\u663E\u793A\u540D\u79F0").addText((text) => text.setPlaceholder("\u4F8B\u5982\uFF1A\u6211\u7684OpenAI API").setValue(this.providerName).onChange((value) => {
+    new import_obsidian9.Setting(contentEl).setName("\u670D\u52A1\u5546\u540D\u79F0").setDesc("\u4E3A\u670D\u52A1\u5546\u8BBE\u7F6E\u663E\u793A\u540D\u79F0").addText((text) => text.setPlaceholder("\u4F8B\u5982\uFF1A\u6211\u7684OpenAI API").setValue(this.providerName).onChange((value) => {
       this.providerName = value.trim();
     }));
-    new import_obsidian7.Setting(contentEl).setName("\u670D\u52A1\u5546\u7C7B\u578B").setDesc("\u670D\u52A1\u5546\u7C7B\u578B\uFF08\u4E0D\u53EF\u66F4\u6539\uFF09").addDropdown((dropdown) => dropdown.addOption("openai", "OpenAI").addOption("gemini", "Google Gemini").addOption("doubao", "\u8C46\u5305 (Doubao)").addOption("kimi", "Kimi (Moonshot)").addOption("custom", "\u81EA\u5B9A\u4E49 API").setValue(this.providerType).setDisabled(true));
-    new import_obsidian7.Setting(contentEl).setName("API \u57FA\u7840 URL").setDesc("API \u7684\u57FA\u7840\u5730\u5740").addText((text) => text.setPlaceholder(this.getDefaultUrl()).setValue(this.baseUrl).onChange((value) => {
+    new import_obsidian9.Setting(contentEl).setName("\u670D\u52A1\u5546\u7C7B\u578B").setDesc("\u670D\u52A1\u5546\u7C7B\u578B\uFF08\u4E0D\u53EF\u66F4\u6539\uFF09").addDropdown((dropdown) => dropdown.addOption("openai", "OpenAI").addOption("gemini", "Google Gemini").addOption("doubao", "\u8C46\u5305 (Doubao)").addOption("kimi", "Kimi (Moonshot)").addOption("qwen", "\u901A\u4E49\u5343\u95EE (Qwen)").addOption("custom", "\u81EA\u5B9A\u4E49 API").setValue(this.providerType).setDisabled(true));
+    new import_obsidian9.Setting(contentEl).setName("API \u57FA\u7840 URL").setDesc("API \u7684\u57FA\u7840\u5730\u5740").addText((text) => text.setPlaceholder(this.getDefaultUrl()).setValue(this.baseUrl).onChange((value) => {
       this.baseUrl = value.trim();
     }));
-    new import_obsidian7.Setting(contentEl).setName("API \u5BC6\u94A5").setDesc("\u60A8\u7684 API \u8BBF\u95EE\u5BC6\u94A5\uFF08\u7559\u7A7A\u4FDD\u6301\u73B0\u6709\u5BC6\u94A5\uFF09").addText((text) => text.setPlaceholder("sk-xxxxxxxxxxxxxxxxxxxxxx").setValue("").onChange((value) => {
+    new import_obsidian9.Setting(contentEl).setName("API \u5BC6\u94A5").setDesc("\u60A8\u7684 API \u8BBF\u95EE\u5BC6\u94A5\uFF08\u7559\u7A7A\u4FDD\u6301\u73B0\u6709\u5BC6\u94A5\uFF09").addText((text) => text.setPlaceholder("sk-xxxxxxxxxxxxxxxxxxxxxx").setValue("").onChange((value) => {
       this.apiKey = value.trim();
     }));
-    new import_obsidian7.Setting(contentEl).setName("\u542F\u7528\u6B64\u670D\u52A1\u5546").setDesc("\u662F\u5426\u542F\u7528\u8FD9\u4E2A\u670D\u52A1\u5546").addToggle((toggle) => toggle.setValue(this.enabled).onChange((value) => {
+    new import_obsidian9.Setting(contentEl).setName("\u542F\u7528\u6B64\u670D\u52A1\u5546").setDesc("\u662F\u5426\u542F\u7528\u8FD9\u4E2A\u670D\u52A1\u5546").addToggle((toggle) => toggle.setValue(this.enabled).onChange((value) => {
       this.enabled = value;
     }));
     this.createModelSettings(contentEl);
     const buttonContainer = contentEl.createDiv("flowai-modal-buttons");
-    new import_obsidian7.Setting(buttonContainer).addButton((button) => button.setButtonText("\u6D4B\u8BD5\u8FDE\u63A5").onClick(async () => {
+    new import_obsidian9.Setting(buttonContainer).addButton((button) => button.setButtonText("\u6D4B\u8BD5\u8FDE\u63A5").onClick(async () => {
       await this.testConnection();
     }));
-    new import_obsidian7.Setting(buttonContainer).addButton((button) => button.setButtonText("\u53D6\u6D88").onClick(() => {
+    new import_obsidian9.Setting(buttonContainer).addButton((button) => button.setButtonText("\u53D6\u6D88").onClick(() => {
       this.close();
     }));
-    new import_obsidian7.Setting(buttonContainer).addButton((button) => button.setButtonText("\u4FDD\u5B58").setCta().onClick(async () => {
+    new import_obsidian9.Setting(buttonContainer).addButton((button) => button.setButtonText("\u4FDD\u5B58").setCta().onClick(async () => {
       await this.saveProvider();
     }));
   }
@@ -3621,16 +5243,16 @@ var EditProviderModal = class extends import_obsidian7.Modal {
       modelContainer.style.borderRadius = "6px";
       modelContainer.style.padding = "12px";
       modelContainer.style.marginBottom = "8px";
-      new import_obsidian7.Setting(modelContainer).setName(`\u6A21\u578B: ${model.name}`).setDesc(`ID: ${model.id} | \u7C7B\u578B: ${model.type}`).addToggle((toggle) => toggle.setValue(true).setTooltip("\u542F\u7528/\u7981\u7528\u6B64\u6A21\u578B").onChange(async (value) => {
+      new import_obsidian9.Setting(modelContainer).setName(`\u6A21\u578B: ${model.name}`).setDesc(`ID: ${model.id} | \u7C7B\u578B: ${model.type}`).addToggle((toggle) => toggle.setValue(true).setTooltip("\u542F\u7528/\u7981\u7528\u6B64\u6A21\u578B").onChange(async (value) => {
       }));
-      new import_obsidian7.Setting(modelContainer).setName("\u6700\u5927\u4EE4\u724C\u6570").addText((text) => text.setPlaceholder("2000").setValue(model.maxTokens.toString()).onChange(async (value) => {
+      new import_obsidian9.Setting(modelContainer).setName("\u6700\u5927\u4EE4\u724C\u6570").addText((text) => text.setPlaceholder("2000").setValue(model.maxTokens.toString()).onChange(async (value) => {
         const maxTokens = parseInt(value);
         if (!isNaN(maxTokens) && maxTokens > 0) {
           this.provider.models[index].maxTokens = maxTokens;
         }
       }));
     });
-    new import_obsidian7.Setting(containerEl).setName("\u6DFB\u52A0\u6A21\u578B").setDesc("\u6DFB\u52A0\u65B0\u7684\u6A21\u578B\u914D\u7F6E").addButton((button) => button.setButtonText("\u6DFB\u52A0\u6A21\u578B").onClick(() => {
+    new import_obsidian9.Setting(containerEl).setName("\u6DFB\u52A0\u6A21\u578B").setDesc("\u6DFB\u52A0\u65B0\u7684\u6A21\u578B\u914D\u7F6E").addButton((button) => button.setButtonText("\u6DFB\u52A0\u6A21\u578B").onClick(() => {
       this.showAddModelModal();
     }));
   }
@@ -3640,8 +5262,10 @@ var EditProviderModal = class extends import_obsidian7.Modal {
         return "https://api.openai.com/v1";
       case "gemini":
         return "https://generativelanguage.googleapis.com/v1";
+      case "qwen":
+        return "https://dashscope.aliyuncs.com/api/v1";
       case "doubao":
-        return "https://ark.cn-beijing.volces.com/api/v3";
+        return "https://ark.cn-beijing.volces.com/api/v4";
       case "kimi":
         return "https://api.moonshot.cn/v1";
       case "custom":
@@ -3651,7 +5275,7 @@ var EditProviderModal = class extends import_obsidian7.Modal {
   }
   async testConnection() {
     if (!this.baseUrl) {
-      new import_obsidian7.Notice("\u8BF7\u8F93\u5165API\u57FA\u7840URL", 3e3);
+      new import_obsidian9.Notice("\u8BF7\u8F93\u5165API\u57FA\u7840URL", 3e3);
       return;
     }
     const testButton = this.contentEl.querySelector(".flowai-modal-buttons button");
@@ -3660,19 +5284,25 @@ var EditProviderModal = class extends import_obsidian7.Modal {
       testButton.textContent = "\u6D4B\u8BD5\u4E2D...";
     }
     try {
+      const providerWithKey = await this.plugin.getConfigurationManager().getProviderWithApiKey(this.provider.id);
+      const resolvedApiKey = this.apiKey || (providerWithKey == null ? void 0 : providerWithKey.apiKey);
+      if (!resolvedApiKey) {
+        new import_obsidian9.Notice("\u8BF7\u5148\u914D\u7F6E API \u5BC6\u94A5", 3e3);
+        return;
+      }
       const testConfig = {
         ...this.provider,
         name: this.providerName,
         baseUrl: this.baseUrl,
-        apiKey: this.apiKey || await this.secureStorage.retrieve(`provider_${this.provider.id}_api_key`) || this.provider.apiKey,
+        apiKey: resolvedApiKey,
         enabled: this.enabled
       };
       const provider = ProviderFactory.createProvider(testConfig);
       const models = await provider.getModels();
-      new import_obsidian7.Notice(`\u8FDE\u63A5\u6210\u529F\uFF01\u53D1\u73B0 ${models.length} \u4E2A\u53EF\u7528\u6A21\u578B`, 3e3);
+      new import_obsidian9.Notice(`\u8FDE\u63A5\u6210\u529F\uFF01\u53D1\u73B0 ${models.length} \u4E2A\u53EF\u7528\u6A21\u578B`, 3e3);
     } catch (error) {
       console.error("\u8FDE\u63A5\u6D4B\u8BD5\u5931\u8D25:", error);
-      new import_obsidian7.Notice(`\u8FDE\u63A5\u5931\u8D25: ${error instanceof Error ? error.message : "\u672A\u77E5\u9519\u8BEF"}`, 5e3);
+      new import_obsidian9.Notice(`\u8FDE\u63A5\u5931\u8D25: ${error instanceof Error ? error.message : "\u672A\u77E5\u9519\u8BEF"}`, 5e3);
     } finally {
       if (testButton) {
         testButton.disabled = false;
@@ -3686,11 +5316,11 @@ var EditProviderModal = class extends import_obsidian7.Modal {
   }
   async saveProvider() {
     if (!this.providerName) {
-      new import_obsidian7.Notice("\u8BF7\u8F93\u5165\u670D\u52A1\u5546\u540D\u79F0", 3e3);
+      new import_obsidian9.Notice("\u8BF7\u8F93\u5165\u670D\u52A1\u5546\u540D\u79F0", 3e3);
       return;
     }
     if (!this.baseUrl) {
-      new import_obsidian7.Notice("\u8BF7\u8F93\u5165API\u57FA\u7840URL", 3e3);
+      new import_obsidian9.Notice("\u8BF7\u8F93\u5165API\u57FA\u7840URL", 3e3);
       return;
     }
     try {
@@ -3705,10 +5335,7 @@ var EditProviderModal = class extends import_obsidian7.Modal {
         updates.apiKey = this.apiKey;
       }
       await this.plugin.getConfigurationManager().updateProvider(this.provider.id, updates);
-      if (this.apiKey) {
-        await this.secureStorage.store(`provider_${this.provider.id}_api_key`, this.apiKey);
-      }
-      new import_obsidian7.Notice("\u670D\u52A1\u5546\u66F4\u65B0\u6210\u529F\uFF01", 2e3);
+      new import_obsidian9.Notice("\u670D\u52A1\u5546\u66F4\u65B0\u6210\u529F\uFF01", 2e3);
       this.close();
       const settingsTab = this.plugin.getSettingsTab();
       if (settingsTab) {
@@ -3716,7 +5343,7 @@ var EditProviderModal = class extends import_obsidian7.Modal {
       }
     } catch (error) {
       console.error("\u4FDD\u5B58\u670D\u52A1\u5546\u5931\u8D25:", error);
-      new import_obsidian7.Notice(`\u4FDD\u5B58\u5931\u8D25: ${error instanceof Error ? error.message : "\u672A\u77E5\u9519\u8BEF"}`, 5e3);
+      new import_obsidian9.Notice(`\u4FDD\u5B58\u5931\u8D25: ${error instanceof Error ? error.message : "\u672A\u77E5\u9519\u8BEF"}`, 5e3);
     }
   }
   onClose() {
@@ -3729,11 +5356,14 @@ var createEditProviderModal = (app, plugin, provider) => {
 };
 
 // src/ui/SettingsTab.ts
-var SettingsTab = class extends import_obsidian8.PluginSettingTab {
+var SettingsTab = class extends import_obsidian10.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
     this.settings = plugin.getSettings();
+    eventBus.on("settings-changed", () => {
+      this.refresh();
+    });
   }
   display() {
     const { containerEl } = this;
@@ -3770,12 +5400,22 @@ var SettingsTab = class extends import_obsidian8.PluginSettingTab {
     this.createAdvancedSettings(containerEl);
   }
   createGeneralSettings(containerEl) {
-    new import_obsidian8.Setting(containerEl).setName("\u542F\u7528\u63D2\u4EF6").setDesc("\u542F\u7528\u6216\u7981\u7528 FlowAI \u63D2\u4EF6").addToggle((toggle) => toggle.setValue(this.settings.behavior.enableLogging).onChange(async (value) => {
-      this.settings.behavior.enableLogging = value;
+    containerEl.createEl("h3", { text: "\u57FA\u7840\u8BBE\u7F6E" });
+    new import_obsidian10.Setting(containerEl).setName("\u63D2\u4EF6\u7248\u672C").setDesc(`FlowAI v${this.settings.version}`).setDisabled(true);
+    new import_obsidian10.Setting(containerEl).setName("\u89E6\u53D1\u7B26\u53F7").setDesc("\u7528\u4E8E\u6FC0\u6D3B FlowAI \u7684\u7B26\u53F7").addText((text) => text.setPlaceholder("@").setValue(this.settings.trigger.defaultSymbol).onChange(async (value) => {
+      this.settings.trigger.defaultSymbol = value || "@";
       await this.plugin.saveSettings();
     }));
-    new import_obsidian8.Setting(containerEl).setName("\u81EA\u52A8\u4FDD\u5B58\u8BBE\u7F6E").setDesc("\u66F4\u6539\u8BBE\u7F6E\u65F6\u81EA\u52A8\u4FDD\u5B58").addToggle((toggle) => toggle.setValue(this.settings.behavior.autoSave).onChange(async (value) => {
-      this.settings.behavior.autoSave = value;
+    new import_obsidian10.Setting(containerEl).setName("\u81EA\u5B9A\u4E49\u5FEB\u6377\u952E").setDesc("\u6FC0\u6D3B FlowAI \u7684\u5FEB\u6377\u952E").addText((text) => text.setPlaceholder("Mod+Shift+A").setValue(this.settings.trigger.customHotkey).onChange(async (value) => {
+      this.settings.trigger.customHotkey = value;
+      await this.plugin.saveSettings();
+    }));
+    new import_obsidian10.Setting(containerEl).setName("\u542F\u7528\u53F3\u952E\u83DC\u5355").setDesc("\u5728\u7F16\u8F91\u5668\u53F3\u952E\u83DC\u5355\u4E2D\u663E\u793A FlowAI \u9009\u9879").addToggle((toggle) => toggle.setValue(this.settings.trigger.contextMenuEnabled).onChange(async (value) => {
+      this.settings.trigger.contextMenuEnabled = value;
+      await this.plugin.saveSettings();
+    }));
+    new import_obsidian10.Setting(containerEl).setName("\u89E6\u53D1\u5EF6\u8FDF").setDesc("\u7B26\u53F7\u68C0\u6D4B\u7684\u5EF6\u8FDF\u65F6\u95F4\uFF08\u6BEB\u79D2\uFF09").addSlider((slider) => slider.setLimits(100, 1e3, 50).setValue(this.settings.trigger.debounceTime).setDynamicTooltip().onChange(async (value) => {
+      this.settings.trigger.debounceTime = value;
       await this.plugin.saveSettings();
     }));
   }
@@ -3783,7 +5423,7 @@ var SettingsTab = class extends import_obsidian8.PluginSettingTab {
     containerEl.createEl("h3", { text: "AI \u670D\u52A1\u63D0\u4F9B\u5546" });
     console.log("FlowAI \u8BBE\u7F6E - \u63D0\u4F9B\u5546\u6570\u91CF:", this.settings.providers.length);
     console.log("FlowAI \u8BBE\u7F6E - \u63D0\u4F9B\u5546:", this.settings.providers);
-    new import_obsidian8.Setting(containerEl).setName("\u6DFB\u52A0\u63D0\u4F9B\u5546").setDesc("\u6DFB\u52A0\u65B0\u7684 AI \u670D\u52A1\u63D0\u4F9B\u5546").addButton((button) => button.setButtonText("\u6DFB\u52A0\u63D0\u4F9B\u5546").setCta().onClick(() => {
+    new import_obsidian10.Setting(containerEl).setName("\u6DFB\u52A0\u63D0\u4F9B\u5546").setDesc("\u6DFB\u52A0\u65B0\u7684 AI \u670D\u52A1\u63D0\u4F9B\u5546").addButton((button) => button.setButtonText("\u6DFB\u52A0\u63D0\u4F9B\u5546").setCta().onClick(() => {
       console.log("\u6DFB\u52A0\u63D0\u4F9B\u5546\u6309\u94AE\u88AB\u70B9\u51FB");
       this.showAddProviderModal();
     }));
@@ -3800,56 +5440,65 @@ var SettingsTab = class extends import_obsidian8.PluginSettingTab {
     this.createModelAssignments(containerEl);
   }
   createProviderSetting(containerEl, provider, index) {
+    const configManager = this.plugin.getConfigurationManager();
     const providerContainer = containerEl.createDiv("flowai-provider-setting");
     providerContainer.style.border = "1px solid var(--background-modifier-border)";
     providerContainer.style.borderRadius = "8px";
     providerContainer.style.padding = "16px";
     providerContainer.style.marginBottom = "12px";
-    new import_obsidian8.Setting(providerContainer).setName(`\u63D0\u4F9B\u5546: ${provider.name}`).setDesc(`\u7C7B\u578B: ${provider.type}`).addToggle((toggle) => toggle.setValue(provider.enabled).setTooltip("\u542F\u7528/\u7981\u7528\u6B64\u63D0\u4F9B\u5546").onChange(async (value) => {
-      this.settings.providers[index].enabled = value;
-      await this.plugin.saveSettings();
+    new import_obsidian10.Setting(providerContainer).setName(`\u63D0\u4F9B\u5546: ${provider.name}`).setDesc(`\u7C7B\u578B: ${provider.type}${provider.isCustom ? " (\u81EA\u5B9A\u4E49)" : " (\u9884\u8BBE)"}, ID: ${provider.id}`).addToggle((toggle) => toggle.setValue(provider.enabled).setTooltip("\u542F\u7528/\u7981\u7528\u6B64\u63D0\u4F9B\u5546").onChange(async (value) => {
+      await configManager.updateProvider(provider.id, { enabled: value });
+      this.refresh();
     }));
-    new import_obsidian8.Setting(providerContainer).setName("API \u5BC6\u94A5").setDesc("\u6B64\u63D0\u4F9B\u5546\u7684 API \u5BC6\u94A5").addText((text) => text.setPlaceholder("\u8F93\u5165 API \u5BC6\u94A5").setValue("\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022").onChange(async (value) => {
-      if (value !== "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022") {
-        this.settings.providers[index].apiKey = value;
-        await this.plugin.saveSettings();
+    new import_obsidian10.Setting(providerContainer).setName("API \u5BC6\u94A5").setDesc("\u6B64\u63D0\u4F9B\u5546\u7684 API \u5BC6\u94A5").addText((text) => text.setPlaceholder("\u8F93\u5165 API \u5BC6\u94A5").setValue("").onChange(async (value) => {
+      const trimmed = value.trim();
+      if (!trimmed) {
+        return;
       }
+      await configManager.updateProvider(provider.id, { apiKey: trimmed });
+      text.setValue("");
+      new import_obsidian10.Notice("API \u5BC6\u94A5\u5DF2\u66F4\u65B0", 2e3);
     }));
-    new import_obsidian8.Setting(providerContainer).setName("\u57FA\u7840 URL").setDesc("API \u57FA\u7840\u5730\u5740\uFF08\u53EF\u9009\uFF09").addText((text) => text.setPlaceholder("https://api.example.com/v1").setValue(provider.baseUrl).onChange(async (value) => {
-      this.settings.providers[index].baseUrl = value;
-      await this.plugin.saveSettings();
+    new import_obsidian10.Setting(providerContainer).setName("\u57FA\u7840 URL").setDesc("API \u57FA\u7840\u5730\u5740\uFF08\u53EF\u9009\uFF09").addText((text) => text.setPlaceholder("https://api.example.com/v1").setValue(provider.baseUrl).onChange(async (value) => {
+      await configManager.updateProvider(provider.id, { baseUrl: value });
     }));
-    new import_obsidian8.Setting(providerContainer).addButton((button) => button.setButtonText("\u6D4B\u8BD5\u8FDE\u63A5").onClick(async () => {
+    new import_obsidian10.Setting(providerContainer).addButton((button) => button.setButtonText("\u6D4B\u8BD5\u8FDE\u63A5").onClick(async () => {
       button.setButtonText("\u6D4B\u8BD5\u4E2D...");
       button.setDisabled(true);
       try {
-        const result = await this.plugin.getConfigurationManager().testProvider(provider.id);
-        if (result) {
-          new import_obsidian8.Notice("\u8FDE\u63A5\u6210\u529F\uFF01", 2e3);
+        const providerManager = this.plugin.getProviderManager();
+        const providerInstance = providerManager.getProvider(provider.id);
+        if (providerInstance) {
+          const result = await providerInstance.testConnection();
+          if (result) {
+            new import_obsidian10.Notice("\u8FDE\u63A5\u6210\u529F\uFF01", 2e3);
+          } else {
+            new import_obsidian10.Notice("\u8FDE\u63A5\u5931\u8D25\uFF01", 2e3);
+          }
         } else {
-          new import_obsidian8.Notice("\u8FDE\u63A5\u5931\u8D25\uFF01", 2e3);
+          new import_obsidian10.Notice("\u63D0\u4F9B\u5546\u5B9E\u4F8B\u672A\u627E\u5230", 2e3);
         }
       } catch (error) {
-        new import_obsidian8.Notice(`\u8FDE\u63A5\u9519\u8BEF: ${error.message}`, 5e3);
+        new import_obsidian10.Notice(`\u8FDE\u63A5\u9519\u8BEF: ${error.message}`, 5e3);
       } finally {
         button.setButtonText("\u6D4B\u8BD5\u8FDE\u63A5");
         button.setDisabled(false);
       }
     }));
-    new import_obsidian8.Setting(providerContainer).addButton((button) => button.setButtonText("\u7F16\u8F91\u63D0\u4F9B\u5546").onClick(() => {
+    new import_obsidian10.Setting(providerContainer).addButton((button) => button.setButtonText("\u7F16\u8F91\u63D0\u4F9B\u5546").onClick(() => {
       this.showEditProviderModal(provider);
     }));
-    new import_obsidian8.Setting(providerContainer).addButton((button) => button.setButtonText("\u7BA1\u7406\u6A21\u578B").onClick(() => {
+    new import_obsidian10.Setting(providerContainer).addButton((button) => button.setButtonText("\u7BA1\u7406\u6A21\u578B").onClick(() => {
       this.showModelManagerModal(provider);
     }));
-    new import_obsidian8.Setting(providerContainer).addButton((button) => button.setButtonText("\u5220\u9664\u63D0\u4F9B\u5546").setWarning().onClick(async () => {
+    new import_obsidian10.Setting(providerContainer).addButton((button) => button.setButtonText("\u5220\u9664\u63D0\u4F9B\u5546").setWarning().onClick(async () => {
       if (confirm(`\u786E\u5B9A\u8981\u5220\u9664\u63D0\u4F9B\u5546 "${provider.name}" \u5417\uFF1F`)) {
         try {
-          await this.plugin.getConfigurationManager().removeProvider(provider.id);
-          new import_obsidian8.Notice("\u63D0\u4F9B\u5546\u5220\u9664\u6210\u529F", 2e3);
+          await configManager.removeProvider(provider.id);
+          new import_obsidian10.Notice("\u63D0\u4F9B\u5546\u5220\u9664\u6210\u529F", 2e3);
           this.display();
         } catch (error) {
-          new import_obsidian8.Notice(`\u5220\u9664\u63D0\u4F9B\u5546\u9519\u8BEF: ${error.message}`, 5e3);
+          new import_obsidian10.Notice(`\u5220\u9664\u63D0\u4F9B\u5546\u9519\u8BEF: ${error.message}`, 5e3);
         }
       }
     }));
@@ -3865,7 +5514,7 @@ var SettingsTab = class extends import_obsidian8.PluginSettingTab {
       const assignment = this.settings.modelAssignment[key];
       const provider = this.settings.providers.find((p) => p.id === assignment.providerId);
       const model = provider == null ? void 0 : provider.models.find((m) => m.id === assignment.modelId);
-      new import_obsidian8.Setting(containerEl).setName(label).setDesc(description).addDropdown((dropdown) => {
+      new import_obsidian10.Setting(containerEl).setName(label).setDesc(description).addDropdown((dropdown) => {
         const options = {};
         this.settings.providers.forEach((provider2) => {
           if (provider2.enabled) {
@@ -3875,7 +5524,9 @@ var SettingsTab = class extends import_obsidian8.PluginSettingTab {
           }
         });
         dropdown.addOptions(options);
-        dropdown.setValue(`${assignment.providerId}:${assignment.modelId}`);
+        if (assignment.providerId && assignment.modelId) {
+          dropdown.setValue(`${assignment.providerId}:${assignment.modelId}`);
+        }
         dropdown.onChange(async (value) => {
           const [providerId, modelId] = value.split(":");
           this.settings.modelAssignment[key] = {
@@ -3888,57 +5539,99 @@ var SettingsTab = class extends import_obsidian8.PluginSettingTab {
     });
   }
   createBehaviorSettings(containerEl) {
-    containerEl.createEl("h3", { text: "\u884C\u4E3A\u8BBE\u7F6E" });
-    new import_obsidian8.Setting(containerEl).setName("\u6D41\u5F0F\u8F93\u51FA\u884C\u4E3A").setDesc("AI \u54CD\u5E94\u7684\u663E\u793A\u65B9\u5F0F").addDropdown((dropdown) => dropdown.addOption("typewriter", "\u6253\u5B57\u673A\u6548\u679C\uFF08\u9010\u5B57\u7B26\uFF09").addOption("chunk", "\u5206\u6BB5\u663E\u793A\uFF08\u9010\u8BCD\uFF09").setValue(this.settings.behavior.streamingBehavior).onChange(async (value) => {
-      this.settings.behavior.streamingBehavior = value;
+    containerEl.createEl("h3", { text: "\u6A21\u5F0F\u8BBE\u7F6E" });
+    containerEl.createEl("h4", { text: "\u6587\u672C\u7EED\u5199\u6A21\u5F0F" });
+    new import_obsidian10.Setting(containerEl).setName("\u4E0A\u4E0B\u6587\u957F\u5EA6").setDesc("\u7EED\u5199\u65F6\u8003\u8651\u7684\u4E0A\u4E0B\u6587\u5B57\u7B26\u6570\u91CF").addSlider((slider) => slider.setLimits(100, 2e3, 100).setValue(this.settings.modes.continue.contextLength).setDynamicTooltip().onChange(async (value) => {
+      this.settings.modes.continue.contextLength = value;
       await this.plugin.saveSettings();
     }));
-    new import_obsidian8.Setting(containerEl).setName("\u6253\u5B57\u673A\u901F\u5EA6").setDesc("\u5B57\u7B26\u4E4B\u95F4\u7684\u5EF6\u8FDF\u65F6\u95F4\uFF08\u6BEB\u79D2\uFF09").addSlider((slider) => slider.setLimits(10, 200, 10).setValue(this.settings.behavior.typewriterSpeed).setDynamicTooltip().onChange(async (value) => {
-      this.settings.behavior.typewriterSpeed = value;
+    new import_obsidian10.Setting(containerEl).setName("\u8F93\u51FA\u6A21\u5F0F").setDesc("AI \u54CD\u5E94\u7684\u663E\u793A\u65B9\u5F0F").addDropdown((dropdown) => dropdown.addOption("stream", "\u6D41\u5F0F\u8F93\u51FA").addOption("complete", "\u5B8C\u6574\u8F93\u51FA").setValue(this.settings.modes.continue.outputMode).onChange(async (value) => {
+      this.settings.modes.continue.outputMode = value;
       await this.plugin.saveSettings();
     }));
-    new import_obsidian8.Setting(containerEl).setName("\u4E0A\u4E0B\u6587\u7A97\u53E3").setDesc("\u4F5C\u4E3A\u4E0A\u4E0B\u6587\u5305\u542B\u7684\u5B57\u7B26\u6570\u91CF").addSlider((slider) => slider.setLimits(100, 1e4, 100).setValue(this.settings.behavior.contextWindow).setDynamicTooltip().onChange(async (value) => {
-      this.settings.behavior.contextWindow = value;
+    new import_obsidian10.Setting(containerEl).setName("\u81EA\u52A8\u683C\u5F0F\u5316").setDesc("\u81EA\u52A8\u683C\u5F0F\u5316 AI \u751F\u6210\u7684\u6587\u672C").addToggle((toggle) => toggle.setValue(this.settings.modes.continue.autoFormat).onChange(async (value) => {
+      this.settings.modes.continue.autoFormat = value;
       await this.plugin.saveSettings();
     }));
-    new import_obsidian8.Setting(containerEl).setName("Auto-format Output").setDesc("Automatically format AI-generated text").addToggle((toggle) => toggle.setValue(this.settings.behavior.autoFormat).onChange(async (value) => {
-      this.settings.behavior.autoFormat = value;
+    new import_obsidian10.Setting(containerEl).setName("\u5B8C\u6574\u6BB5\u843D\u7EED\u5199").setDesc("\u81EA\u52A8\u5B8C\u6210\u5F53\u524D\u6BB5\u843D\u7684\u7EED\u5199").addToggle((toggle) => toggle.setValue(this.settings.modes.continue.completeParagraph).onChange(async (value) => {
+      this.settings.modes.continue.completeParagraph = value;
+      await this.plugin.saveSettings();
+    }));
+    containerEl.createEl("h4", { text: "\u6587\u672C\u6539\u5199\u6A21\u5F0F" });
+    new import_obsidian10.Setting(containerEl).setName("\u6700\u5927\u8F93\u51FA\u957F\u5EA6").setDesc("\u6539\u5199\u6587\u672C\u7684\u6700\u5927\u957F\u5EA6\uFF08\u5B57\u7B26\uFF09").addSlider((slider) => slider.setLimits(100, 2e3, 100).setValue(this.settings.modes.rewrite.maxOutputLength).setDynamicTooltip().onChange(async (value) => {
+      this.settings.modes.rewrite.maxOutputLength = value;
+      await this.plugin.saveSettings();
+    }));
+    new import_obsidian10.Setting(containerEl).setName("\u5220\u9664\u539F\u6587").setDesc("\u6539\u5199\u65F6\u662F\u5426\u5220\u9664\u539F\u6587\u672C").addToggle((toggle) => toggle.setValue(this.settings.modes.rewrite.strikethroughOriginal).onChange(async (value) => {
+      this.settings.modes.rewrite.strikethroughOriginal = value;
+      await this.plugin.saveSettings();
+    }));
+    containerEl.createEl("h4", { text: "\u56FE\u50CF\u751F\u6210\u6A21\u5F0F" });
+    new import_obsidian10.Setting(containerEl).setName("\u9ED8\u8BA4\u56FE\u7247\u6570\u91CF").setDesc("\u6BCF\u6B21\u751F\u6210\u7684\u56FE\u7247\u6570\u91CF").addSlider((slider) => slider.setLimits(1, 4, 1).setValue(this.settings.modes.imageGen.defaultCount).setDynamicTooltip().onChange(async (value) => {
+      this.settings.modes.imageGen.defaultCount = value;
+      await this.plugin.saveSettings();
+    }));
+    new import_obsidian10.Setting(containerEl).setName("\u56FE\u7247\u4FDD\u5B58\u8DEF\u5F84").setDesc("\u751F\u6210\u56FE\u7247\u7684\u4FDD\u5B58\u4F4D\u7F6E").addText((text) => text.setPlaceholder("assets/flowai-images").setValue(this.settings.modes.imageGen.savePath).onChange(async (value) => {
+      this.settings.modes.imageGen.savePath = value;
+      await this.plugin.saveSettings();
+    }));
+    new import_obsidian10.Setting(containerEl).setName("\u6DFB\u52A0\u56FE\u7247\u8BF4\u660E").setDesc("\u662F\u5426\u5728\u56FE\u7247\u4E0B\u65B9\u6DFB\u52A0\u8BF4\u660E\u6587\u5B57").addToggle((toggle) => toggle.setValue(this.settings.modes.imageGen.addCaption).onChange(async (value) => {
+      this.settings.modes.imageGen.addCaption = value;
+      await this.plugin.saveSettings();
+    }));
+    containerEl.createEl("h4", { text: "\u81EA\u7531\u5BF9\u8BDD\u6A21\u5F0F" });
+    new import_obsidian10.Setting(containerEl).setName("\u8F93\u51FA\u5230\u7F16\u8F91\u5668").setDesc("\u662F\u5426\u5C06\u5BF9\u8BDD\u5185\u5BB9\u8F93\u51FA\u5230\u7F16\u8F91\u5668").addToggle((toggle) => toggle.setValue(this.settings.modes.freeChat.outputToEditor).onChange(async (value) => {
+      this.settings.modes.freeChat.outputToEditor = value;
+      await this.plugin.saveSettings();
+    }));
+    new import_obsidian10.Setting(containerEl).setName("\u542F\u7528\u7B14\u8BB0\u4E0A\u4E0B\u6587").setDesc("\u81EA\u7531\u5BF9\u8BDD\u65F6\u662F\u5426\u5305\u542B\u7B14\u8BB0\u4E0A\u4E0B\u6587").addToggle((toggle) => toggle.setValue(this.settings.modes.freeChat.enableNoteContext).onChange(async (value) => {
+      this.settings.modes.freeChat.enableNoteContext = value;
       await this.plugin.saveSettings();
     }));
   }
   createUISettings(containerEl) {
-    containerEl.createEl("h3", { text: "UI Settings" });
-    new import_obsidian8.Setting(containerEl).setName("Dialog Width").setDesc("Width of the FlowAI dialog in pixels").addSlider((slider) => slider.setLimits(300, 800, 50).setValue(this.settings.ui.dialogWidth).setDynamicTooltip().onChange(async (value) => {
+    containerEl.createEl("h3", { text: "\u754C\u9762\u8BBE\u7F6E" });
+    new import_obsidian10.Setting(containerEl).setName("\u5BF9\u8BDD\u6846\u5BBD\u5EA6").setDesc("FlowAI \u5BF9\u8BDD\u6846\u7684\u5BBD\u5EA6\uFF08\u50CF\u7D20\uFF09").addSlider((slider) => slider.setLimits(300, 800, 50).setValue(this.settings.ui.dialogWidth).setDynamicTooltip().onChange(async (value) => {
       this.settings.ui.dialogWidth = value;
       await this.plugin.saveSettings();
     }));
-    new import_obsidian8.Setting(containerEl).setName("Dialog Animation").setDesc("Animation style for the dialog").addDropdown((dropdown) => dropdown.addOption("fade", "Fade").addOption("slide", "Slide").addOption("none", "None").setValue(this.settings.ui.animation).onChange(async (value) => {
-      this.settings.ui.animation = value;
+    new import_obsidian10.Setting(containerEl).setName("\u5BF9\u8BDD\u6846\u6700\u5927\u9AD8\u5EA6").setDesc("FlowAI \u5BF9\u8BDD\u6846\u7684\u6700\u5927\u9AD8\u5EA6\uFF08\u50CF\u7D20\uFF09").addSlider((slider) => slider.setLimits(200, 600, 50).setValue(this.settings.ui.dialogMaxHeight).setDynamicTooltip().onChange(async (value) => {
+      this.settings.ui.dialogMaxHeight = value;
       await this.plugin.saveSettings();
     }));
-    new import_obsidian8.Setting(containerEl).setName("Show Preview").setDesc("Show preview of AI responses").addToggle((toggle) => toggle.setValue(this.settings.ui.showPreview).onChange(async (value) => {
-      this.settings.ui.showPreview = value;
+    new import_obsidian10.Setting(containerEl).setName("\u5BF9\u8BDD\u6846\u4F4D\u7F6E").setDesc("\u5BF9\u8BDD\u6846\u51FA\u73B0\u7684\u4F4D\u7F6E").addDropdown((dropdown) => dropdown.addOption("cursor", "\u5149\u6807\u4F4D\u7F6E").addOption("center", "\u5C4F\u5E55\u4E2D\u592E").setValue(this.settings.ui.dialogPosition).onChange(async (value) => {
+      this.settings.ui.dialogPosition = value;
+      await this.plugin.saveSettings();
+    }));
+    new import_obsidian10.Setting(containerEl).setName("\u663E\u793A\u6A21\u5F0F\u56FE\u6807").setDesc("\u5728\u5BF9\u8BDD\u6846\u4E2D\u663E\u793A\u6A21\u5F0F\u56FE\u6807").addToggle((toggle) => toggle.setValue(this.settings.ui.showModeIcons).onChange(async (value) => {
+      this.settings.ui.showModeIcons = value;
       await this.plugin.saveSettings();
     }));
   }
   createAdvancedSettings(containerEl) {
-    containerEl.createEl("h3", { text: "Advanced Settings" });
-    new import_obsidian8.Setting(containerEl).setName("Enable Logging").setDesc("Enable debug logging (requires restart)").addToggle((toggle) => toggle.setValue(this.settings.behavior.enableLogging).onChange(async (value) => {
-      this.settings.behavior.enableLogging = value;
+    containerEl.createEl("h3", { text: "\u9AD8\u7EA7\u8BBE\u7F6E" });
+    containerEl.createEl("h4", { text: "\u4E0A\u4E0B\u6587\u8BBE\u7F6E" });
+    new import_obsidian10.Setting(containerEl).setName("\u7B14\u8BB0\u9009\u62E9\u5668").setDesc("\u914D\u7F6E\u7B14\u8BB0\u9009\u62E9\u5668\u7684\u884C\u4E3A").addToggle((toggle) => toggle.setValue(this.settings.context.notePicker.showPreview).setTooltip("\u663E\u793A\u7B14\u8BB0\u9884\u89C8").onChange(async (value) => {
+      this.settings.context.notePicker.showPreview = value;
       await this.plugin.saveSettings();
     }));
-    new import_obsidian8.Setting(containerEl).setName("Export Settings").setDesc("Export settings to a file").addButton((button) => button.setButtonText("Export").onClick(() => {
+    new import_obsidian10.Setting(containerEl).setName("\u6A21\u7CCA\u641C\u7D22").setDesc("\u5728\u7B14\u8BB0\u9009\u62E9\u5668\u4E2D\u542F\u7528\u6A21\u7CCA\u641C\u7D22").addToggle((toggle) => toggle.setValue(this.settings.context.notePicker.fuzzySearch).onChange(async (value) => {
+      this.settings.context.notePicker.fuzzySearch = value;
+      await this.plugin.saveSettings();
+    }));
+    new import_obsidian10.Setting(containerEl).setName("\u6587\u4EF6\u5939\u9009\u62E9\u5668").setDesc("\u914D\u7F6E\u6587\u4EF6\u5939\u77E5\u8BC6\u5E93\u7684\u884C\u4E3A").addToggle((toggle) => toggle.setValue(this.settings.context.folderPicker.enabled).setTooltip("\u542F\u7528\u6587\u4EF6\u5939\u77E5\u8BC6\u5E93").onChange(async (value) => {
+      this.settings.context.folderPicker.enabled = value;
+      await this.plugin.saveSettings();
+    }));
+    new import_obsidian10.Setting(containerEl).setName("\u6700\u5927\u6DF1\u5EA6").setDesc("\u6587\u4EF6\u5939\u77E5\u8BC6\u5E93\u7684\u6700\u5927\u626B\u63CF\u6DF1\u5EA6").addSlider((slider) => slider.setLimits(1, 10, 1).setValue(this.settings.context.folderPicker.maxDepth).setDynamicTooltip().onChange(async (value) => {
+      this.settings.context.folderPicker.maxDepth = value;
+      await this.plugin.saveSettings();
+    }));
+    new import_obsidian10.Setting(containerEl).setName("\u5BFC\u51FA\u8BBE\u7F6E").setDesc("\u5C06\u8BBE\u7F6E\u5BFC\u51FA\u5230\u6587\u4EF6").addButton((button) => button.setButtonText("\u5BFC\u51FA").onClick(() => {
       this.exportSettings();
     }));
-    new import_obsidian8.Setting(containerEl).setName("Import Settings").setDesc("Import settings from a file").addButton((button) => button.setButtonText("Import").onClick(() => {
+    new import_obsidian10.Setting(containerEl).setName("\u5BFC\u5165\u8BBE\u7F6E").setDesc("\u4ECE\u6587\u4EF6\u5BFC\u5165\u8BBE\u7F6E").addButton((button) => button.setButtonText("\u5BFC\u5165").onClick(() => {
       this.importSettings();
-    }));
-    new import_obsidian8.Setting(containerEl).setName("Reset to Defaults").setDesc("Reset all settings to default values").addButton((button) => button.setButtonText("Reset").setWarning().onClick(async () => {
-      if (confirm("Are you sure you want to reset all settings to defaults?")) {
-        await this.plugin.getConfigurationManager().resetToDefaults();
-        new import_obsidian8.Notice("Settings reset to defaults", 2e3);
-        this.display();
-      }
     }));
   }
   showAddProviderModal() {
@@ -3948,7 +5641,7 @@ var SettingsTab = class extends import_obsidian8.PluginSettingTab {
       modal.open();
     } catch (error) {
       console.error("Error opening Add Provider Modal:", error);
-      new import_obsidian8.Notice(`Error: ${error instanceof Error ? error.message : "Unknown error"}`, 5e3);
+      new import_obsidian10.Notice(`Error: ${error instanceof Error ? error.message : "Unknown error"}`, 5e3);
     }
   }
   showEditProviderModal(provider) {
@@ -3964,7 +5657,7 @@ var SettingsTab = class extends import_obsidian8.PluginSettingTab {
     a.download = "flowai-settings.json";
     a.click();
     URL.revokeObjectURL(url);
-    new import_obsidian8.Notice("Settings exported successfully", 2e3);
+    new import_obsidian10.Notice("Settings exported successfully", 2e3);
   }
   importSettings() {
     const input = document.createElement("input");
@@ -3977,11 +5670,11 @@ var SettingsTab = class extends import_obsidian8.PluginSettingTab {
       try {
         const text = await file.text();
         const settings = JSON.parse(text);
-        await this.plugin.getConfigurationManager().updateSettings(settings);
-        new import_obsidian8.Notice("Settings imported successfully", 2e3);
+        await this.plugin.updateSettings(settings);
+        new import_obsidian10.Notice("\u8BBE\u7F6E\u5BFC\u5165\u6210\u529F", 2e3);
         this.display();
       } catch (error) {
-        new import_obsidian8.Notice(`Error importing settings: ${error.message}`, 5e3);
+        new import_obsidian10.Notice(`\u5BFC\u5165\u8BBE\u7F6E\u9519\u8BEF: ${error.message}`, 5e3);
       }
     };
     input.click();
@@ -3997,202 +5690,654 @@ var SettingsTab = class extends import_obsidian8.PluginSettingTab {
       modal.open();
     } catch (error) {
       console.error("Error opening Model Manager Modal:", error);
-      new import_obsidian8.Notice(`Error: ${error instanceof Error ? error.message : "Unknown error"}`, 5e3);
+      new import_obsidian10.Notice(`Error: ${error instanceof Error ? error.message : "Unknown error"}`, 5e3);
     }
   }
 };
 
+// src/core/ConfigurationManager.ts
+init_types();
+init_Logger();
+
+// src/utils/SecureStorage.ts
+var import_obsidian11 = require("obsidian");
+var SecureStorage = class {
+  constructor() {
+    this.memoryStorage = /* @__PURE__ */ new Map();
+    this.isSecure = this.checkSecureStorageAvailability();
+  }
+  getStorageKey(key) {
+    return `flowai_secret_${key}`;
+  }
+  hasBrowserStorage() {
+    try {
+      return typeof window !== "undefined" && !!window.localStorage;
+    } catch (e) {
+      return false;
+    }
+  }
+  persistValue(key, value) {
+    if (this.hasBrowserStorage()) {
+      window.localStorage.setItem(this.getStorageKey(key), value);
+    }
+    this.memoryStorage.set(key, value);
+  }
+  loadValue(key) {
+    if (this.hasBrowserStorage()) {
+      const raw = window.localStorage.getItem(this.getStorageKey(key));
+      if (raw) {
+        this.memoryStorage.set(key, raw);
+        return raw;
+      }
+    }
+    return this.memoryStorage.get(key);
+  }
+  async store(key, value) {
+    try {
+      if (this.isSecure && import_obsidian11.Platform.isDesktop) {
+        const { safeStorage } = require("electron");
+        if (safeStorage == null ? void 0 : safeStorage.isEncryptionAvailable()) {
+          const encrypted = safeStorage.encryptString(value);
+          this.persistValue(key, encrypted.toString("base64"));
+          return;
+        }
+      }
+      this.persistValue(key, btoa(value));
+    } catch (error) {
+      console.error("Failed to store value securely:", error);
+      this.persistValue(key, btoa(value));
+    }
+  }
+  async retrieve(key) {
+    try {
+      const encrypted = this.loadValue(key);
+      if (!encrypted) return null;
+      if (this.isSecure && import_obsidian11.Platform.isDesktop) {
+        const { safeStorage } = require("electron");
+        if (safeStorage == null ? void 0 : safeStorage.isEncryptionAvailable()) {
+          const decrypted = safeStorage.decryptString(Buffer.from(encrypted, "base64"));
+          return decrypted;
+        }
+      }
+      return atob(encrypted);
+    } catch (error) {
+      console.error("Failed to retrieve value securely:", error);
+      return null;
+    }
+  }
+  async remove(key) {
+    if (this.hasBrowserStorage()) {
+      window.localStorage.removeItem(this.getStorageKey(key));
+    }
+    this.memoryStorage.delete(key);
+  }
+  async clear() {
+    if (this.hasBrowserStorage()) {
+      Object.keys(window.localStorage).filter((key) => key.startsWith("flowai_secret_")).forEach((key) => window.localStorage.removeItem(key));
+    }
+    this.memoryStorage.clear();
+  }
+  isAvailable() {
+    return true;
+  }
+  checkSecureStorageAvailability() {
+    var _a;
+    try {
+      if (!import_obsidian11.Platform.isDesktop) return false;
+      const { safeStorage } = require("electron");
+      return (_a = safeStorage == null ? void 0 : safeStorage.isEncryptionAvailable()) != null ? _a : false;
+    } catch (e) {
+      return false;
+    }
+  }
+  getSecurityLevel() {
+    if (this.isSecure && import_obsidian11.Platform.isDesktop) return "secure";
+    return "obfuscated";
+  }
+};
+var createSecureStorage = () => {
+  return new SecureStorage();
+};
+
+// src/core/ConfigurationManager.ts
+var ConfigurationManager = class {
+  constructor(initialSettings, saveCallback) {
+    this.secureStorage = createSecureStorage();
+    this.settings = { ...initialSettings };
+    this.saveCallback = saveCallback;
+  }
+  getSettings() {
+    return { ...this.settings };
+  }
+  async updateSettings(updates) {
+    this.settings = {
+      ...this.settings,
+      ...updates,
+      version: this.settings.version
+    };
+    await this.saveSettings();
+    logger.info("Settings updated", { updates });
+  }
+  getProvider(providerId) {
+    const provider = this.settings.providers.find((p) => p.id === providerId);
+    if (!provider) return void 0;
+    const { apiKey, ...providerWithoutKey } = provider;
+    return {
+      ...providerWithoutKey,
+      apiKey: "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"
+      // Masked API key
+    };
+  }
+  async getProviderWithApiKey(providerId) {
+    const provider = this.settings.providers.find((p) => p.id === providerId);
+    if (!provider) return void 0;
+    const apiKey = await this.secureStorage.retrieve(`provider_${providerId}_api_key`);
+    return {
+      ...provider,
+      apiKey: apiKey || provider.apiKey
+      // Fallback to stored key if secure retrieval fails
+    };
+  }
+  async addProvider(provider) {
+    const existingIndex = this.settings.providers.findIndex((p) => p.id === provider.id);
+    if (existingIndex >= 0) {
+      throw new Error(`Provider with ID '${provider.id}' already exists`);
+    }
+    if (provider.apiKey && provider.apiKey !== "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022") {
+      await this.secureStorage.store(`provider_${provider.id}_api_key`, provider.apiKey);
+    }
+    const providerForStorage = {
+      ...provider,
+      apiKey: "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"
+      // Masked API key
+    };
+    this.settings.providers.push(providerForStorage);
+    await this.saveSettings();
+    logger.info("Provider added", { providerId: provider.id });
+  }
+  async updateProvider(providerId, updates) {
+    const providerIndex = this.settings.providers.findIndex((p) => p.id === providerId);
+    if (providerIndex < 0) {
+      throw new Error(`Provider with ID '${providerId}' not found`);
+    }
+    if (updates.apiKey && updates.apiKey !== "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022") {
+      await this.secureStorage.store(`provider_${providerId}_api_key`, updates.apiKey);
+      delete updates.apiKey;
+    }
+    this.settings.providers[providerIndex] = {
+      ...this.settings.providers[providerIndex],
+      ...updates,
+      id: providerId
+      // Ensure ID doesn't change
+    };
+    await this.saveSettings();
+    logger.info("Provider updated", { providerId, updates });
+  }
+  async removeProvider(providerId) {
+    const providerIndex = this.settings.providers.findIndex((p) => p.id === providerId);
+    if (providerIndex < 0) {
+      throw new Error(`Provider with ID '${providerId}' not found`);
+    }
+    const assignments = this.settings.modelAssignment;
+    if (assignments.text.providerId === providerId || assignments.image.providerId === providerId || assignments.vision.providerId === providerId) {
+      throw new Error("Cannot remove provider that is currently assigned to a model type");
+    }
+    await this.secureStorage.remove(`provider_${providerId}_api_key`);
+    this.settings.providers.splice(providerIndex, 1);
+    await this.saveSettings();
+    logger.info("Provider removed", { providerId });
+  }
+  async testProvider(providerId) {
+    const provider = await this.getProviderWithApiKey(providerId);
+    if (!provider) {
+      throw new Error(`Provider with ID '${providerId}' not found`);
+    }
+    try {
+      const { ProviderFactory: ProviderFactory2 } = await Promise.resolve().then(() => (init_providers(), providers_exports));
+      const providerInstance = ProviderFactory2.createProvider(provider);
+      const models = await providerInstance.getModels();
+      return models.length > 0;
+    } catch (error) {
+      logger.error("Provider test failed", error, { providerId });
+      return false;
+    }
+  }
+  async resetToDefaults() {
+    this.settings = { ...DEFAULT_SETTINGS };
+    await this.saveSettings();
+    logger.info("Settings reset to defaults");
+  }
+  setSettings(settings) {
+    this.settings = { ...settings };
+  }
+  async saveSettings() {
+    try {
+      await this.saveCallback(this.settings);
+    } catch (error) {
+      logger.error("Failed to save settings", error);
+      throw new Error("Failed to save settings");
+    }
+  }
+  validateSettings() {
+    const errors = [];
+    this.settings.providers.forEach((provider) => {
+      if (!provider.apiKey) {
+        errors.push(`Provider '${provider.name}' is missing API key`);
+      }
+      if (provider.models.length === 0) {
+        errors.push(`Provider '${provider.name}' has no models configured`);
+      }
+    });
+    const assignments = this.settings.modelAssignment;
+    const providers = this.settings.providers;
+    Object.entries(assignments).forEach(([type, assignment]) => {
+      const provider = providers.find((p) => p.id === assignment.providerId);
+      if (!provider) {
+        errors.push(`Model assignment for '${type}' references non-existent provider`);
+        return;
+      }
+      const model = provider.models.find((m) => m.id === assignment.modelId);
+      if (!model) {
+        errors.push(`Model assignment for '${type}' references non-existent model`);
+      }
+    });
+    return errors;
+  }
+};
+var createConfigurationManager = (initialSettings, saveCallback) => {
+  return new ConfigurationManager(initialSettings, saveCallback);
+};
+
 // src/main.ts
-var FlowAIPlugin = class extends import_obsidian9.Plugin {
+var FlowAIPlugin = class extends import_obsidian12.Plugin {
+  constructor() {
+    super(...arguments);
+    this.isOperationActive = false;
+  }
+  // Track if AI operation is running
   async onload() {
     logger.info(`${PLUGIN_NAME} \u63D2\u4EF6\u52A0\u8F7D\u4E2D`);
     await this.loadSettings();
+    logger.info(`${PLUGIN_NAME} v${this.settings.version} \u63D2\u4EF6\u521D\u59CB\u5316\u4E2D`);
     this.initializeServices();
     this.setupEventListeners();
     this.registerCommands();
     this.registerEvents();
-    this.addSettingTab();
-    logger.info(`${PLUGIN_NAME} \u63D2\u4EF6\u52A0\u8F7D\u6210\u529F`);
+    this.setupSettingTab();
+    logger.info(`${PLUGIN_NAME} v${this.settings.version} \u63D2\u4EF6\u52A0\u8F7D\u6210\u529F`);
   }
   async onunload() {
+    var _a;
     logger.info(`${PLUGIN_NAME} \u63D2\u4EF6\u5378\u8F7D\u4E2D`);
-    this.streamProcessor.abortAllStreams();
+    (_a = this.dialogManager) == null ? void 0 : _a.destroy();
     eventBus.removeAllListeners();
     logger.info(`${PLUGIN_NAME} \u63D2\u4EF6\u5378\u8F7D\u5B8C\u6210`);
   }
   async loadSettings() {
+    var _a, _b;
     try {
       const loadedData = await this.loadData();
-      this.settings = Object.assign({}, DEFAULT_SETTINGS, loadedData);
-      logger.info("\u8BBE\u7F6E\u5DF2\u52A0\u8F7D", { version: this.settings.version });
+      logger.info("\u6B63\u5728\u52A0\u8F7D\u8BBE\u7F6E\u6570\u636E", { loadedData: loadedData ? "\u6709\u6570\u636E" : "\u65E0\u6570\u636E" });
+      if (loadedData && loadedData.providers) {
+        logger.info("\u52A0\u8F7D\u7684\u63D0\u4F9B\u5546\u914D\u7F6E\u8BE6\u60C5", {
+          providerCount: loadedData.providers.length,
+          providers: loadedData.providers.map((p) => {
+            var _a2;
+            return {
+              id: p.id,
+              name: p.name,
+              type: p.type,
+              enabled: p.enabled,
+              hasApiKey: !!p.apiKey,
+              modelsCount: ((_a2 = p.models) == null ? void 0 : _a2.length) || 0,
+              isCustom: p.isCustom,
+              baseUrl: p.baseUrl
+            };
+          })
+        });
+      }
+      if (!loadedData || typeof loadedData !== "object") {
+        logger.warn("\u52A0\u8F7D\u7684\u8BBE\u7F6E\u6570\u636E\u65E0\u6548\uFF0C\u4F7F\u7528\u9ED8\u8BA4\u8BBE\u7F6E");
+        this.settings = { ...DEFAULT_SETTINGS };
+      } else {
+        this.settings = {
+          ...DEFAULT_SETTINGS,
+          ...loadedData,
+          // 关键：使用用户的providers配置，而不是合并
+          providers: loadedData.providers || DEFAULT_SETTINGS.providers
+        };
+      }
+      logger.info("\u8BBE\u7F6E\u52A0\u8F7D\u5B8C\u6210", {
+        version: this.settings.version,
+        hasProviders: ((_a = this.settings.providers) == null ? void 0 : _a.length) || 0,
+        hasTrigger: !!this.settings.trigger,
+        // CRITICAL DEBUG: 显示最终设置中的提供商
+        finalProviders: ((_b = this.settings.providers) == null ? void 0 : _b.map((p) => ({
+          id: p.id,
+          name: p.name,
+          type: p.type,
+          enabled: p.enabled,
+          isCustom: p.isCustom
+        }))) || []
+      });
     } catch (error) {
-      logger.error("\u52A0\u8F7D\u8BBE\u7F6E\u5931\u8D25", error);
+      logger.error("\u52A0\u8F7D\u8BBE\u7F6E\u5931\u8D25\uFF0C\u4F7F\u7528\u9ED8\u8BA4\u8BBE\u7F6E", error);
       this.settings = { ...DEFAULT_SETTINGS };
     }
   }
   async saveSettings() {
     try {
+      if (this.settings.providers) {
+        logger.info("\u6B63\u5728\u4FDD\u5B58\u8BBE\u7F6E - \u63D0\u4F9B\u5546\u8BE6\u60C5", {
+          providerCount: this.settings.providers.length,
+          providers: this.settings.providers.map((p) => ({
+            id: p.id,
+            name: p.name,
+            type: p.type,
+            enabled: p.enabled,
+            isCustom: p.isCustom
+          }))
+        });
+      }
       await this.saveData(this.settings);
       eventBus.emit("settings-changed", { settings: this.settings });
       logger.info("\u8BBE\u7F6E\u5DF2\u4FDD\u5B58");
+      const savedData = await this.loadData();
+      if (savedData && savedData.providers) {
+        logger.info("\u4FDD\u5B58\u9A8C\u8BC1 - \u63D0\u4F9B\u5546\u8BE6\u60C5", {
+          savedProviderCount: savedData.providers.length,
+          savedProviders: savedData.providers.map((p) => ({
+            id: p.id,
+            name: p.name,
+            type: p.type,
+            enabled: p.enabled
+          }))
+        });
+      }
     } catch (error) {
       logger.error("\u4FDD\u5B58\u8BBE\u7F6E\u5931\u8D25", error);
     }
   }
   initializeServices() {
-    this.secureStorage = createSecureStorage();
-    this.configManager = createConfigurationManager(this.settings, async (settings) => {
-      this.settings = settings;
+    logger.info("\u6B63\u5728\u521D\u59CB\u5316\u670D\u52A1...");
+    this.configurationManager = createConfigurationManager(this.settings, async (updatedSettings) => {
+      Object.assign(this.settings, updatedSettings);
       await this.saveSettings();
     });
-    this.providerManager = createProviderManager(this.configManager);
-    this.providerManager.updateProviders(this.settings.providers);
-    this.streamProcessor = createStreamProcessor();
-    this.contextManager = createContextManager();
-    this.symbolDetector = new SymbolDetector(this.app, this.settings);
+    try {
+      this.providerManager = createProviderManager(this.configurationManager);
+      logger.info("Provider manager initialized");
+      void this.providerManager.updateProviders(this.settings.providers);
+    } catch (error) {
+      logger.error("Failed to initialize provider manager", error);
+      throw error;
+    }
+    try {
+      this.contextManager = createContextManager(this.app, this.settings);
+      logger.info("Context manager initialized");
+    } catch (error) {
+      logger.error("Failed to initialize context manager", error);
+      throw error;
+    }
+    try {
+      this.modeSystem = createModeSystem(this.app, this.settings, this.providerManager, this.contextManager);
+      logger.info("Mode system initialized");
+    } catch (error) {
+      logger.error("Failed to initialize mode system", error);
+      throw error;
+    }
+    try {
+      this.dialogManager = createDialogManager(this.app, this.settings);
+      logger.info("Dialog manager initialized");
+    } catch (error) {
+      logger.error("Failed to initialize dialog manager", error);
+      throw error;
+    }
+    try {
+      this.symbolDetector = createSymbolDetector(this.app, this.settings, (symbol, editor, position) => {
+        if (symbol === "#") {
+          this.ensureRewriteSelection(editor, position);
+        }
+        this.handleSymbolTriggerWithPosition(symbol, editor, position.line, position.ch);
+      });
+      logger.info("Symbol detector initialized");
+    } catch (error) {
+      logger.error("Failed to initialize symbol detector", error);
+      throw error;
+    }
+    logger.info("\u6240\u6709\u670D\u52A1\u521D\u59CB\u5316\u5B8C\u6210");
   }
   setupEventListeners() {
-    eventBus.on("symbol-detected", async (data) => {
-      logger.info("Symbol detection event received", data);
-      await this.handleSymbolDetected(data);
+    eventBus.on("dialog-submitted", async (data) => {
+      logger.info("Dialog submitted", data);
+      await this.handleDialogSubmit(data);
     });
-    eventBus.on("stream-started", (data) => {
-      logger.info("Stream started", data);
+    eventBus.on("dialog-closed", (data) => {
+      logger.info("Dialog closed - aborting current operation", data);
+      this.modeSystem.abortCurrentOperation();
+      this.isOperationActive = false;
     });
-    eventBus.on("stream-completed", (data) => {
-      logger.info("Stream completed", data);
+    eventBus.on("mode-execution-started", (data) => {
+      logger.info("Mode execution started", data);
+      this.isOperationActive = true;
     });
-    eventBus.on("stream-error", (data) => {
-      logger.error("Stream error", data.error);
-      new import_obsidian9.Notice(`FlowAI \u9519\u8BEF: ${data.error.message}`, 5e3);
+    eventBus.on("mode-execution-completed", (data) => {
+      logger.info("Mode execution completed", data);
+      this.isOperationActive = false;
+    });
+    eventBus.on("mode-execution-error", (data) => {
+      logger.error("Mode execution error", data.error);
+      new import_obsidian12.Notice(`FlowAI \u9519\u8BEF: ${data.error.message}`, 5e3);
+      this.isOperationActive = false;
+    });
+    eventBus.on("settings-changed", (data) => {
+      logger.info("Settings changed", data);
+      this.providerManager.updateProviders(data.settings.providers);
     });
   }
   registerCommands() {
     this.addCommand({
-      id: "continue-text",
-      name: "\u4F7F\u7528 AI \u7EED\u5199\u6587\u672C",
+      id: "trigger-flowai",
+      name: "\u542F\u52A8 FlowAI",
+      hotkeys: [{ modifiers: ["Mod", "Shift"], key: "a" }],
       editorCallback: (editor) => {
-        this.openDialog(editor, "@");
+        this.handleSymbolTrigger("@", editor);
       }
     });
     this.addCommand({
-      id: "rewrite-text",
-      name: "\u4F7F\u7528 AI \u6539\u5199\u6587\u672C",
+      id: "quick-continue",
+      name: "\u5FEB\u901F\u7EED\u5199",
       editorCallback: (editor) => {
-        this.openDialog(editor, "#");
+        this.modeSystem.quickContinue(editor);
       }
     });
     this.addCommand({
-      id: "generate-image",
-      name: "\u4F7F\u7528 AI \u751F\u6210\u56FE\u7247",
-      editorCallback: (editor) => {
-        this.openDialog(editor, "@", "generate-image");
+      id: "quick-rewrite",
+      name: "\u5FEB\u901F\u6539\u5199",
+      editorCheckCallback: (checking, editor) => {
+        const selection = editor.getSelection();
+        if (checking) return !!selection;
+        this.modeSystem.quickRewrite(editor, selection);
+        return true;
       }
     });
     this.addCommand({
-      id: "recognize-image",
-      name: "\u4F7F\u7528 AI \u8BC6\u522B\u56FE\u7247",
-      editorCallback: (editor) => {
-        this.openDialog(editor, "@", "recognize-image");
-      }
-    });
-    this.addCommand({
-      id: "abort-stream",
-      name: "\u4E2D\u6B62\u5F53\u524D AI \u6D41",
+      id: "abort-operation",
+      name: "\u4E2D\u6B62\u5F53\u524D\u64CD\u4F5C",
       callback: () => {
-        this.streamProcessor.abortAllStreams();
-        new import_obsidian9.Notice("AI \u6D41\u5DF2\u4E2D\u6B62", 2e3);
+        this.modeSystem.abortCurrentOperation();
+        new import_obsidian12.Notice("\u5F53\u524D\u64CD\u4F5C\u5DF2\u4E2D\u6B62", 2e3);
       }
     });
   }
   registerEvents() {
+    this.registerDomEvent(document, "keyup", (event) => {
+      const editor = this.getActiveEditor();
+      if (!editor || !this.symbolDetector) {
+        return;
+      }
+      this.symbolDetector.handleKeyup(event, editor);
+    });
     this.registerEvent(
-      this.app.workspace.on("editor-change", (editor, info) => {
-        this.symbolDetector.handleEditorChange(editor, info);
+      this.app.workspace.on("editor-change", (editor) => {
+        var _a;
+        (_a = this.symbolDetector) == null ? void 0 : _a.handleEditorChange(editor);
       })
     );
-    this.registerDomEvent(document, "keyup", (event) => {
-      const activeView = this.app.workspace.getActiveViewOfType(import_obsidian9.MarkdownView);
-      if ((activeView == null ? void 0 : activeView.getMode()) === "source") {
-        this.symbolDetector.handleKeyup(event, activeView.editor);
-      }
-    });
+    this.registerEvent(
+      this.app.workspace.on("editor-menu", (menu, editor) => {
+        this.addContextMenuItems(menu, editor);
+      })
+    );
     this.registerDomEvent(document, "paste", (event) => {
-      const activeView = this.app.workspace.getActiveViewOfType(import_obsidian9.MarkdownView);
+      const activeView = this.app.workspace.getActiveViewOfType(import_obsidian12.MarkdownView);
       if ((activeView == null ? void 0 : activeView.getMode()) === "source") {
         this.handlePaste(event, activeView.editor);
       }
     });
   }
-  addSettingTab() {
+  setupSettingTab() {
     this.settingsTab = new SettingsTab(this.app, this);
     super.addSettingTab(this.settingsTab);
   }
-  async handleSymbolDetected(data) {
-    logger.info("Handling symbol detected event", data);
-    const activeView = this.app.workspace.getActiveViewOfType(import_obsidian9.MarkdownView);
-    if (!activeView) {
-      logger.warn("No active markdown view for symbol detection");
+  getActiveEditor() {
+    const activeView = this.app.workspace.getActiveViewOfType(import_obsidian12.MarkdownView);
+    if (!activeView) return null;
+    if (activeView.getMode() !== "source") return null;
+    return activeView.editor;
+  }
+  handleSymbolTrigger(trigger, editor) {
+    logger.info("Symbol trigger detected", { trigger });
+    if (!this.modeSystem || !this.contextManager || !this.dialogManager) {
+      logger.error("Services not properly initialized");
+      new import_obsidian12.Notice("FlowAI \u670D\u52A1\u672A\u6B63\u786E\u521D\u59CB\u5316\uFF0C\u8BF7\u91CD\u542F Obsidian", 5e3);
       return;
     }
-    const editor = activeView.editor;
-    logger.info("Opening dialog for symbol", { symbol: data.symbol, position: data.position });
-    this.openDialog(editor, data.symbol);
+    const selectedText = editor.getSelection();
+    const cursor = editor.getCursor();
+    const atPosition = this.resolveAtSymbolPosition(editor, cursor) || cursor;
+    if (trigger === "#" && !selectedText) {
+      this.ensureRewriteSelection(editor, atPosition);
+    }
+    const mode = trigger === "#" ? "rewrite" /* REWRITE */ : this.modeSystem.detectMode(editor);
+    const context = {
+      trigger,
+      position: atPosition,
+      selectedText: selectedText || void 0,
+      mode,
+      context: this.contextManager.getCursorContext(editor)
+    };
+    this.dialogManager.open(context);
   }
-  openDialog(editor, trigger, mode) {
-    var _a;
-    logger.info("Starting openDialog", { trigger, mode });
+  resolveAtSymbolPosition(editor, cursor) {
+    const lineText = editor.getLine(cursor.line) || "";
+    if (cursor.ch > 0 && lineText[cursor.ch - 1] === "@") {
+      return { line: cursor.line, ch: cursor.ch - 1 };
+    }
+    if (lineText[cursor.ch] === "@") {
+      return { line: cursor.line, ch: cursor.ch };
+    }
+    logger.debug("No @ symbol adjacent to cursor, falling back to cursor position", {
+      cursor,
+      lineText
+    });
+    return null;
+  }
+  removeTriggerSymbol(editor, position) {
+    const line = editor.getLine(position.line) || "";
+    const char = line[position.ch];
+    if (char !== "@" && char !== "#") {
+      return;
+    }
+    editor.replaceRange("", { line: position.line, ch: position.ch }, { line: position.line, ch: position.ch + 1 });
+  }
+  ensureRewriteSelection(editor, position) {
+    const selected = editor.getSelection();
+    if (selected) {
+      return;
+    }
+    const line = editor.getLine(position.line) || "";
+    if (!line) {
+      return;
+    }
+    let start = position.ch;
+    while (start > 0 && !/\s/.test(line[start - 1])) {
+      start--;
+    }
+    let end = position.ch;
+    while (end < line.length && !/\s/.test(line[end])) {
+      end++;
+    }
+    if (start === end) {
+      return;
+    }
+    editor.setSelection({ line: position.line, ch: start }, { line: position.line, ch: end });
+  }
+  handleSymbolTriggerWithPosition(trigger, editor, atLine, atCh) {
+    logger.info("Symbol trigger with position detected - \u4E25\u683C\u6309\u7167\u8BBE\u8BA1\u6587\u6863", {
+      trigger,
+      atPosition: { line: atLine, ch: atCh },
+      currentCursor: editor.getCursor()
+    });
+    if (!this.modeSystem || !this.contextManager || !this.dialogManager) {
+      logger.error("Services not properly initialized");
+      new import_obsidian12.Notice("FlowAI \u670D\u52A1\u672A\u6B63\u786E\u521D\u59CB\u5316\uFF0C\u8BF7\u91CD\u542F Obsidian", 5e3);
+      return;
+    }
+    const atPosition = { line: atLine, ch: atCh };
+    if (trigger === "#" && !editor.getSelection()) {
+      this.ensureRewriteSelection(editor, atPosition);
+    }
+    const selectedText = editor.getSelection();
+    const mode = trigger === "#" ? "rewrite" /* REWRITE */ : this.modeSystem.detectMode(editor);
+    const context = {
+      trigger,
+      position: atPosition,
+      // 重要：使用@符号的位置，不是当前光标位置
+      selectedText: selectedText || void 0,
+      mode,
+      context: this.contextManager.getCursorContext(editor)
+    };
+    logger.info("Opening dialog with @ position - \u4E25\u683C\u6309\u7167\u8BBE\u8BA1\u6587\u6863", {
+      context,
+      atPosition,
+      currentCursor: editor.getCursor()
+    });
+    this.dialogManager.open(context);
+  }
+  async handleDialogSubmit(data) {
     try {
-      const cursor = editor.getCursor();
-      logger.info("Current cursor position", cursor);
-      if (!cursor || typeof cursor.line !== "number" || typeof cursor.ch !== "number") {
-        logger.error("Invalid cursor position", cursor);
+      if (!this.modeSystem) {
+        logger.error("Mode system not initialized");
+        new import_obsidian12.Notice("FlowAI \u6A21\u5F0F\u7CFB\u7EDF\u672A\u521D\u59CB\u5316", 5e3);
         return;
       }
-      const lastLine = editor.lastLine();
-      if (cursor.line < 0 || cursor.line > lastLine) {
-        logger.error("Cursor line out of bounds", { cursor, lastLine });
-        return;
-      }
-      const selectedText = editor.getSelection();
-      logger.info("Selected text", { selectedText });
-      const context = {
-        trigger,
-        position: cursor,
-        selectedText: selectedText || void 0,
-        mode: mode || (trigger === "@" ? "continue" : "rewrite"),
-        context: this.contextManager.getCursorContext(editor)
-      };
-      logger.info("Creating dialog context", context);
-      let useEnhancedDialog = false;
-      if (trigger === "@" && ((_a = this.settings.behavior) == null ? void 0 : _a.enableParagraphContinuation)) {
-        useEnhancedDialog = true;
-        logger.info("Using enhanced dialog for paragraph continuation");
-      }
-      logger.info("Creating FlowAIDialog instance");
-      const dialog = useEnhancedDialog ? createEnhancedFlowAIDialog(
-        this.app,
-        this,
-        context,
-        this.settings,
-        this.streamProcessor,
-        this.providerManager,
-        this.contextManager
-      ) : createFlowAIDialog(
-        this.app,
-        this,
-        context,
-        this.settings,
-        this.streamProcessor,
-        this.providerManager,
-        this.contextManager
-      );
-      logger.info("Dialog created, calling open()");
-      dialog.open();
-      logger.info("Dialog open() completed");
+      await this.modeSystem.execute(data.mode, data);
     } catch (error) {
-      logger.error("Failed to open dialog", error);
-      new import_obsidian9.Notice("\u6253\u5F00 FlowAI \u5BF9\u8BDD\u6846\u5931\u8D25", 3e3);
+      logger.error("Mode execution failed", error);
+      new import_obsidian12.Notice(`\u6267\u884C\u5931\u8D25: ${error.message}`, 5e3);
+    }
+  }
+  addContextMenuItems(menu, editor) {
+    menu.addItem((item) => {
+      item.setTitle("FlowAI").setIcon("bot").onClick(() => {
+        this.handleSymbolTrigger("@", editor);
+      });
+    });
+    const selection = editor.getSelection();
+    if (selection) {
+      menu.addItem((item) => {
+        item.setTitle("FlowAI: \u5FEB\u901F\u6539\u5199").setIcon("edit").onClick(() => {
+          this.modeSystem.quickRewrite(editor, selection);
+        });
+      });
+    }
+    if (!selection) {
+      menu.addItem((item) => {
+        item.setTitle("FlowAI: \u5FEB\u901F\u7EED\u5199").setIcon("pen-tool").onClick(() => {
+          this.modeSystem.quickContinue(editor);
+        });
+      });
     }
   }
   handlePaste(event, editor) {
@@ -4208,47 +6353,44 @@ var FlowAIPlugin = class extends import_obsidian9.Plugin {
     }
     if (images.length > 0) {
       event.preventDefault();
-      this.openImageDialog(editor, images);
+      this.handleImagePaste(editor, images);
     }
   }
-  openImageDialog(editor, images) {
+  handleImagePaste(editor, images) {
+    logger.info("Image pasted", { count: images.length });
     const cursor = editor.getCursor();
     const context = {
       trigger: "@",
       position: cursor,
-      mode: "recognize-image",
+      mode: "free" /* FREE_CHAT */,
       context: ""
     };
-    const dialog = createFlowAIDialog(
-      this.app,
-      this,
-      context,
-      this.settings,
-      this.streamProcessor,
-      this.providerManager,
-      this.contextManager
-    );
-    dialog.open();
+    this.dialogManager.open(context, { images });
   }
   // Public API for other plugins
   getSettings() {
     return this.settings;
   }
-  getConfigurationManager() {
-    return this.configManager;
-  }
   getProviderManager() {
     return this.providerManager;
   }
-  isProcessing() {
-    return this.streamProcessor.isProcessing();
+  getModeSystem() {
+    return this.modeSystem;
   }
-  abortAllStreams() {
-    this.streamProcessor.abortAllStreams();
+  getDialogManager() {
+    return this.dialogManager;
   }
-  // Settings tab access
+  getConfigurationManager() {
+    return this.configurationManager;
+  }
   getSettingsTab() {
     return this.settingsTab;
+  }
+  async updateSettings(settings) {
+    var _a;
+    Object.assign(this.settings, settings);
+    (_a = this.configurationManager) == null ? void 0 : _a.setSettings(this.settings);
+    await this.saveSettings();
   }
   // Plugin metadata
   getPluginId() {

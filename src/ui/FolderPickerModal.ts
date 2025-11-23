@@ -1,205 +1,181 @@
-import { App, Modal, Setting, Notice, TFolder } from 'obsidian';
-import type FlowAIPlugin from '@/main';
+import { App, Modal, TFolder } from 'obsidian';
+import type { FolderPickerConfig } from '@/types';
+
+interface FolderPickerModalOptions {
+  config: FolderPickerConfig;
+  initialFolder?: TFolder;
+  onConfirm: (folder: TFolder | undefined) => void;
+}
 
 export class FolderPickerModal extends Modal {
-  private plugin: FlowAIPlugin;
-  private selectedFolder: string | null = null;
-  private onSelect: (folder: string | null) => void;
-  private allFolders: TFolder[];
+  private config: FolderPickerConfig;
+  private onConfirm: (folder: TFolder | undefined) => void;
+  private folders: TFolder[] = [];
+  private filtered: TFolder[] = [];
+  private selected?: TFolder;
+  private listEl!: HTMLElement;
+  private infoEl?: HTMLElement;
+  private folderStats = new Map<string, { notes: number; depth: number }>();
+  private searchInput?: HTMLInputElement;
 
-  constructor(app: App, plugin: FlowAIPlugin, onSelect: (folder: string | null) => void) {
+  constructor(app: App, options: FolderPickerModalOptions) {
     super(app);
-    this.plugin = plugin;
-    this.onSelect = onSelect;
-    this.allFolders = this.getAllFolders();
+    this.config = options.config;
+    this.onConfirm = options.onConfirm;
+    this.selected = options.initialFolder;
   }
 
-  onOpen(): void {
-    const { contentEl } = this;
-    contentEl.empty();
-    contentEl.addClass('flowai-folder-picker-modal');
-
+  override async onOpen(): Promise<void> {
     this.titleEl.setText('选择文件夹');
+    this.modalEl.addClass('flowai-folder-picker');
 
-    // Search input
-    let searchTerm = '';
-    const searchSetting = new Setting(contentEl)
-      .setName('搜索文件夹')
-      .setDesc('输入文件夹名称进行搜索')
-      .addText(text => text
-        .setPlaceholder('输入文件夹名称...')
-        .onChange(value => {
-          searchTerm = value.toLowerCase();
-          this.updateFoldersList(contentEl, searchTerm);
-        }));
+    this.folders = this.getAllFolders();
+    this.filtered = [...this.folders];
 
-    // Clear selection button
-    new Setting(contentEl)
-      .setName('清除选择')
-      .setDesc('取消文件夹选择')
-      .addButton(button => button
-        .setButtonText('不选择任何文件夹')
-        .setWarning()
-        .onClick(() => {
-          this.selectedFolder = null;
-          this.onSelect(null);
-          this.close();
-        }));
+    const searchContainer = this.contentEl.createDiv('flowai-folder-picker__search');
+    this.searchInput = searchContainer.createEl('input', {
+      type: 'text',
+      placeholder: '搜索文件夹…'
+    });
+    this.searchInput.addEventListener('input', () => {
+      this.filterFolders(this.searchInput!.value);
+    });
 
-    // Folders list container
-    const foldersContainer = contentEl.createDiv('flowai-folders-container');
-    foldersContainer.style.maxHeight = '400px';
-    foldersContainer.style.overflowY = 'auto';
-    foldersContainer.style.marginTop = '16px';
+    this.listEl = this.contentEl.createDiv('flowai-folder-picker__list');
 
-    // Initial render
-    this.updateFoldersList(contentEl, searchTerm);
+    const footer = this.contentEl.createDiv('flowai-folder-picker__footer');
+    this.infoEl = footer.createDiv('flowai-folder-picker__info');
+    const confirm = footer.createEl('button', { text: '确认', cls: 'mod-cta' });
+    confirm.addEventListener('click', () => {
+      this.onConfirm(this.selected);
+      this.close();
+    });
 
-    // Buttons
-    const buttonContainer = contentEl.createDiv('flowai-modal-buttons');
-    buttonContainer.style.marginTop = '24px';
-    buttonContainer.style.display = 'flex';
-    buttonContainer.style.gap = '12px';
-    buttonContainer.style.justifyContent = 'flex-end';
+    const reset = footer.createEl('button', { text: '清除' });
+    reset.addEventListener('click', () => {
+      this.selected = undefined;
+      this.onConfirm(undefined);
+      this.close();
+    });
 
-    // Cancel button
-    new Setting(buttonContainer)
-      .addButton(button => button
-        .setButtonText('取消')
-        .onClick(() => {
-          this.close();
-        }));
+    const cancel = footer.createEl('button', { text: '取消' });
+    cancel.addEventListener('click', () => this.close());
 
-    // Confirm button
-    new Setting(buttonContainer)
-      .addButton(button => button
-        .setButtonText('确认选择')
-        .setCta()
-        .onClick(() => {
-          this.onSelect(this.selectedFolder);
-          this.close();
-        }));
+    this.renderList();
+    this.updateInfo();
   }
 
   private getAllFolders(): TFolder[] {
     const folders: TFolder[] = [];
-    const rootFolder = this.app.vault.getRoot();
+    const root = this.app.vault.getRoot();
+    const traverse = (folder: TFolder, depth: number) => {
+      if (depth > this.config.maxDepth && this.config.maxDepth > 0) {
+        return;
+      }
 
-    function collectFolders(folder: TFolder) {
       folders.push(folder);
+      this.folderStats.set(folder.path, {
+        notes: folder.children.filter(child => child instanceof TFile && child.extension === 'md').length,
+        depth
+      });
       folder.children.forEach(child => {
         if (child instanceof TFolder) {
-          collectFolders(child);
+          if (!this.isExcluded(child.path)) {
+            traverse(child, depth + 1);
+          }
         }
       });
-    }
+    };
 
-    collectFolders(rootFolder);
+    traverse(root, 0);
     return folders;
   }
 
-  private updateFoldersList(containerEl: HTMLElement, searchTerm: string): void {
-    const foldersContainer = containerEl.querySelector('.flowai-folders-container') as HTMLElement;
-    if (!foldersContainer) return;
-
-    foldersContainer.empty();
-
-    const filteredFolders = this.allFolders.filter(folder =>
-      folder.name.toLowerCase().includes(searchTerm) ||
-      folder.path.toLowerCase().includes(searchTerm)
-    );
-
-    if (filteredFolders.length === 0) {
-      foldersContainer.createEl('p', {
-        text: '未找到匹配的文件夹',
-        cls: 'flowai-empty-message'
-      });
+  private filterFolders(query: string): void {
+    if (!query) {
+      this.filtered = [...this.folders];
+      this.renderList();
       return;
     }
 
-    // Create folder tree structure
-    const rootFolder = this.app.vault.getRoot();
-    this.renderFolderTree(foldersContainer, rootFolder, 0, searchTerm);
+    const normalized = query.toLowerCase();
+    const ranked = this.folders
+      .map(folder => ({ folder, score: this.getFolderScore(folder, normalized) }))
+      .filter(entry => entry.score < Number.POSITIVE_INFINITY)
+      .sort((a, b) => a.score - b.score || a.folder.path.localeCompare(b.folder.path));
+    this.filtered = ranked.map(entry => entry.folder);
+    this.renderList();
   }
 
-  private renderFolderTree(container: HTMLElement, folder: TFolder, depth: number, searchTerm: string): void {
-    const isVisible = folder.name.toLowerCase().includes(searchTerm) ||
-                     folder.path.toLowerCase().includes(searchTerm);
-
-    if (!isVisible && !this.hasVisibleChildren(folder, searchTerm)) {
-      return;
+  private getFolderScore(folder: TFolder, query: string): number {
+    const path = folder.path.toLowerCase();
+    const directIndex = path.indexOf(query);
+    if (directIndex >= 0) {
+      return directIndex;
     }
-
-    const folderItem = container.createDiv('flowai-folder-item');
-    folderItem.style.paddingLeft = `${depth * 20 + 8}px`;
-    folderItem.style.paddingTop = '4px';
-    folderItem.style.paddingBottom = '4px';
-    folderItem.style.cursor = 'pointer';
-    folderItem.style.display = 'flex';
-    folderItem.style.alignItems = 'center';
-    folderItem.style.gap = '8px';
-    folderItem.style.borderRadius = '4px';
-
-    if (this.selectedFolder === folder.path) {
-      folderItem.style.backgroundColor = 'var(--background-modifier-active)';
-    }
-
-    folderItem.addEventListener('click', () => {
-      // Clear previous selection
-      const allItems = container.querySelectorAll('.flowai-folder-item');
-      allItems.forEach(item => {
-        (item as HTMLElement).style.backgroundColor = '';
-      });
-
-      // Select this folder
-      this.selectedFolder = folder.path;
-      folderItem.style.backgroundColor = 'var(--background-modifier-active)';
-    });
-
-    // Folder icon and name
-    const folderIcon = folderItem.createEl('span', {
-      text: '📁',
-      cls: 'flowai-folder-icon'
-    });
-
-    const folderName = folderItem.createEl('span', {
-      text: folder.name === '/' ? '根目录' : folder.name,
-      cls: 'flowai-folder-name'
-    });
-
-    // Folder path
-    const folderPath = folderItem.createEl('span', {
-      text: folder.path,
-      cls: 'flowai-folder-path'
-    });
-    folderPath.style.marginLeft = 'auto';
-    folderPath.style.opacity = '0.6';
-    folderPath.style.fontSize = '0.9em';
-
-    // Render children
-    const childFolders = folder.children.filter(child => child instanceof TFolder) as TFolder[];
-    childFolders.forEach(childFolder => {
-      this.renderFolderTree(container, childFolder, depth + 1, searchTerm);
-    });
-  }
-
-  private hasVisibleChildren(folder: TFolder, searchTerm: string): boolean {
-    return folder.children.some(child => {
-      if (child instanceof TFolder) {
-        return child.name.toLowerCase().includes(searchTerm) ||
-               child.path.toLowerCase().includes(searchTerm) ||
-               this.hasVisibleChildren(child, searchTerm);
+    let position = 0;
+    for (const ch of query) {
+      const idx = path.indexOf(ch, position);
+      if (idx === -1) {
+        return Number.POSITIVE_INFINITY;
       }
-      return false;
+      position = idx + 1;
+    }
+    return position;
+  }
+
+  private isExcluded(path: string): boolean {
+    return this.config.excludePatterns.some(pattern => {
+      try {
+        const regex = new RegExp(pattern);
+        return regex.test(path);
+      } catch {
+        return false;
+      }
     });
   }
 
-  onClose(): void {
-    const { contentEl } = this;
-    contentEl.empty();
+  private renderList(): void {
+    if (!this.listEl) return;
+    this.listEl.empty();
+
+    if (this.filtered.length === 0) {
+      this.listEl.createDiv({ text: '没有匹配的文件夹。' });
+      this.updateInfo();
+      return;
+    }
+
+    this.filtered.slice(0, 500).forEach(folder => {
+      const row = this.listEl.createDiv('flowai-folder-picker__item');
+      row.createSpan({ text: folder.path });
+      const stats = this.folderStats.get(folder.path);
+      if (stats) {
+        row.createDiv({
+          text: `笔记 ${stats.notes} · 深度 ${stats.depth}`,
+          cls: 'flowai-folder-picker__meta'
+        });
+      }
+      if (this.selected?.path === folder.path) {
+        row.addClass('is-selected');
+      }
+
+      row.addEventListener('click', () => {
+        this.selected = folder;
+        this.renderList();
+        this.updateInfo();
+      });
+    });
+    this.updateInfo();
+  }
+
+  private updateInfo(): void {
+    if (!this.infoEl) return;
+    const selectedPath = this.selected ? this.selected.path : '未选择文件夹';
+    this.infoEl.setText(`${selectedPath}`);
   }
 }
 
-export const createFolderPickerModal = (app: App, plugin: FlowAIPlugin, onSelect: (folder: string | null) => void): FolderPickerModal => {
-  return new FolderPickerModal(app, plugin, onSelect);
-};
+export const createFolderPickerModal = (
+  app: App,
+  options: FolderPickerModalOptions
+): FolderPickerModal => new FolderPickerModal(app, options);

@@ -9,11 +9,41 @@ export interface ISecureStorage {
 }
 
 export class SecureStorage implements ISecureStorage {
-  private storage: Record<string, string> = {};
+  private memoryStorage = new Map<string, string>();
   private isSecure: boolean;
 
   constructor() {
     this.isSecure = this.checkSecureStorageAvailability();
+  }
+
+  private getStorageKey(key: string): string {
+    return `flowai_secret_${key}`;
+  }
+
+  private hasBrowserStorage(): boolean {
+    try {
+      return typeof window !== 'undefined' && !!window.localStorage;
+    } catch {
+      return false;
+    }
+  }
+
+  private persistValue(key: string, value: string): void {
+    if (this.hasBrowserStorage()) {
+      window.localStorage.setItem(this.getStorageKey(key), value);
+    }
+    this.memoryStorage.set(key, value);
+  }
+
+  private loadValue(key: string): string | undefined {
+    if (this.hasBrowserStorage()) {
+      const raw = window.localStorage.getItem(this.getStorageKey(key));
+      if (raw) {
+        this.memoryStorage.set(key, raw);
+        return raw;
+      }
+    }
+    return this.memoryStorage.get(key);
   }
 
   async store(key: string, value: string): Promise<void> {
@@ -23,23 +53,23 @@ export class SecureStorage implements ISecureStorage {
         const { safeStorage } = require('electron');
         if (safeStorage?.isEncryptionAvailable()) {
           const encrypted = safeStorage.encryptString(value);
-          this.storage[key] = encrypted.toString('base64');
+          this.persistValue(key, encrypted.toString('base64'));
           return;
         }
       }
 
       // Fallback to simple obfuscation (not truly secure)
-      this.storage[key] = btoa(value);
+      this.persistValue(key, btoa(value));
     } catch (error) {
       console.error('Failed to store value securely:', error);
       // Fallback to base64 encoding
-      this.storage[key] = btoa(value);
+      this.persistValue(key, btoa(value));
     }
   }
 
   async retrieve(key: string): Promise<string | null> {
     try {
-      const encrypted = this.storage[key];
+      const encrypted = this.loadValue(key);
       if (!encrypted) return null;
 
       if (this.isSecure && Platform.isDesktop) {
@@ -60,11 +90,19 @@ export class SecureStorage implements ISecureStorage {
   }
 
   async remove(key: string): Promise<void> {
-    delete this.storage[key];
+    if (this.hasBrowserStorage()) {
+      window.localStorage.removeItem(this.getStorageKey(key));
+    }
+    this.memoryStorage.delete(key);
   }
 
   async clear(): Promise<void> {
-    this.storage = {};
+    if (this.hasBrowserStorage()) {
+      Object.keys(window.localStorage)
+        .filter(key => key.startsWith('flowai_secret_'))
+        .forEach(key => window.localStorage.removeItem(key));
+    }
+    this.memoryStorage.clear();
   }
 
   isAvailable(): boolean {

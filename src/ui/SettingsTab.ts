@@ -1,7 +1,7 @@
 import { App, PluginSettingTab, Setting, Notice } from 'obsidian';
 import type FlowAIPlugin from '@/main';
-import type { FlowAIPluginSettings, ProviderConfig, ModelConfig } from '@/types';
-import { logger } from '@/utils/Logger';
+import type { FlowAIPluginSettings, ProviderConfig } from '@/types';
+import { eventBus } from '@/core/EventBus';
 import { createAddProviderModal } from './AddProviderModal';
 import { createEditProviderModal } from './EditProviderModal';
 import { createModelManagerModal } from './ModelManagerModal';
@@ -14,6 +14,11 @@ export class SettingsTab extends PluginSettingTab {
     super(app, plugin);
     this.plugin = plugin;
     this.settings = plugin.getSettings();
+
+    // Listen for settings changes to refresh the display
+    eventBus.on('settings-changed', () => {
+      this.refresh();
+    });
   }
 
   display(): void {
@@ -59,23 +64,59 @@ export class SettingsTab extends PluginSettingTab {
   }
 
   private createGeneralSettings(containerEl: HTMLElement): void {
+    containerEl.createEl('h3', { text: '基础设置' });
+
+    // Plugin version info
     new Setting(containerEl)
-      .setName('启用插件')
-      .setDesc('启用或禁用 FlowAI 插件')
-      .addToggle(toggle => toggle
-        .setValue(this.settings.behavior.enableLogging)
+      .setName('插件版本')
+      .setDesc(`FlowAI v${this.settings.version}`)
+      .setDisabled(true);
+
+    // Trigger symbol setting
+    new Setting(containerEl)
+      .setName('触发符号')
+      .setDesc('用于激活 FlowAI 的符号')
+      .addText(text => text
+        .setPlaceholder('@')
+        .setValue(this.settings.trigger.defaultSymbol)
         .onChange(async (value) => {
-          this.settings.behavior.enableLogging = value;
+          this.settings.trigger.defaultSymbol = (value || '@') as '@';
           await this.plugin.saveSettings();
         }));
 
+    // Custom hotkey setting
     new Setting(containerEl)
-      .setName('自动保存设置')
-      .setDesc('更改设置时自动保存')
-      .addToggle(toggle => toggle
-        .setValue(this.settings.behavior.autoSave)
+      .setName('自定义快捷键')
+      .setDesc('激活 FlowAI 的快捷键')
+      .addText(text => text
+        .setPlaceholder('Mod+Shift+A')
+        .setValue(this.settings.trigger.customHotkey)
         .onChange(async (value) => {
-          this.settings.behavior.autoSave = value;
+          this.settings.trigger.customHotkey = value;
+          await this.plugin.saveSettings();
+        }));
+
+    // Context menu setting
+    new Setting(containerEl)
+      .setName('启用右键菜单')
+      .setDesc('在编辑器右键菜单中显示 FlowAI 选项')
+      .addToggle(toggle => toggle
+        .setValue(this.settings.trigger.contextMenuEnabled)
+        .onChange(async (value) => {
+          this.settings.trigger.contextMenuEnabled = value;
+          await this.plugin.saveSettings();
+        }));
+
+    // Debounce time setting
+    new Setting(containerEl)
+      .setName('触发延迟')
+      .setDesc('符号检测的延迟时间（毫秒）')
+      .addSlider(slider => slider
+        .setLimits(100, 1000, 50)
+        .setValue(this.settings.trigger.debounceTime)
+        .setDynamicTooltip()
+        .onChange(async (value) => {
+          this.settings.trigger.debounceTime = value;
           await this.plugin.saveSettings();
         }));
   }
@@ -116,6 +157,7 @@ export class SettingsTab extends PluginSettingTab {
   }
 
   private createProviderSetting(containerEl: HTMLElement, provider: ProviderConfig, index: number): void {
+    const configManager = this.plugin.getConfigurationManager();
     const providerContainer = containerEl.createDiv('flowai-provider-setting');
     providerContainer.style.border = '1px solid var(--background-modifier-border)';
     providerContainer.style.borderRadius = '8px';
@@ -124,13 +166,13 @@ export class SettingsTab extends PluginSettingTab {
 
     new Setting(providerContainer)
       .setName(`提供商: ${provider.name}`)
-      .setDesc(`类型: ${provider.type}`)
+      .setDesc(`类型: ${provider.type}${provider.isCustom ? ' (自定义)' : ' (预设)'}, ID: ${provider.id}`)
       .addToggle(toggle => toggle
         .setValue(provider.enabled)
         .setTooltip('启用/禁用此提供商')
         .onChange(async (value) => {
-          this.settings.providers[index].enabled = value;
-          await this.plugin.saveSettings();
+          await configManager.updateProvider(provider.id, { enabled: value });
+          this.refresh();
         }));
 
     new Setting(providerContainer)
@@ -138,12 +180,15 @@ export class SettingsTab extends PluginSettingTab {
       .setDesc('此提供商的 API 密钥')
       .addText(text => text
         .setPlaceholder('输入 API 密钥')
-        .setValue('••••••••')
+        .setValue('')
         .onChange(async (value) => {
-          if (value !== '••••••••') {
-            this.settings.providers[index].apiKey = value;
-            await this.plugin.saveSettings();
+          const trimmed = value.trim();
+          if (!trimmed) {
+            return;
           }
+          await configManager.updateProvider(provider.id, { apiKey: trimmed });
+          text.setValue('');
+          new Notice('API 密钥已更新', 2000);
         }));
 
     new Setting(providerContainer)
@@ -153,8 +198,7 @@ export class SettingsTab extends PluginSettingTab {
         .setPlaceholder('https://api.example.com/v1')
         .setValue(provider.baseUrl)
         .onChange(async (value) => {
-          this.settings.providers[index].baseUrl = value;
-          await this.plugin.saveSettings();
+          await configManager.updateProvider(provider.id, { baseUrl: value });
         }));
 
     // Test connection button
@@ -166,14 +210,20 @@ export class SettingsTab extends PluginSettingTab {
           button.setDisabled(true);
 
           try {
-            const result = await this.plugin.getConfigurationManager().testProvider(provider.id);
-            if (result) {
-              new Notice('连接成功！', 2000);
+            const providerManager = this.plugin.getProviderManager();
+            const providerInstance = providerManager.getProvider(provider.id);
+            if (providerInstance) {
+              const result = await providerInstance.testConnection();
+              if (result) {
+                new Notice('连接成功！', 2000);
+              } else {
+                new Notice('连接失败！', 2000);
+              }
             } else {
-              new Notice('连接失败！', 2000);
+              new Notice('提供商实例未找到', 2000);
             }
           } catch (error) {
-            new Notice(`连接错误: ${error.message}`, 5000);
+            new Notice(`连接错误: ${(error as Error).message}`, 5000);
           } finally {
             button.setButtonText('测试连接');
             button.setDisabled(false);
@@ -204,11 +254,11 @@ export class SettingsTab extends PluginSettingTab {
         .onClick(async () => {
           if (confirm(`确定要删除提供商 "${provider.name}" 吗？`)) {
             try {
-              await this.plugin.getConfigurationManager().removeProvider(provider.id);
+              await configManager.removeProvider(provider.id);
               new Notice('提供商删除成功', 2000);
-              this.display(); // Refresh the settings display
+              this.display();
             } catch (error) {
-              new Notice(`删除提供商错误: ${error.message}`, 5000);
+              new Notice(`删除提供商错误: ${(error as Error).message}`, 5000);
             }
           }
         }));
@@ -243,7 +293,9 @@ export class SettingsTab extends PluginSettingTab {
           });
 
           dropdown.addOptions(options);
-          dropdown.setValue(`${assignment.providerId}:${assignment.modelId}`);
+          if (assignment.providerId && assignment.modelId) {
+            dropdown.setValue(`${assignment.providerId}:${assignment.modelId}`);
+          }
           dropdown.onChange(async (value) => {
             const [providerId, modelId] = value.split(':');
             this.settings.modelAssignment[key as keyof typeof this.settings.modelAssignment] = {
@@ -257,61 +309,146 @@ export class SettingsTab extends PluginSettingTab {
   }
 
   private createBehaviorSettings(containerEl: HTMLElement): void {
-    containerEl.createEl('h3', { text: '行为设置' });
+    containerEl.createEl('h3', { text: '模式设置' });
+
+    // Continue mode settings
+    containerEl.createEl('h4', { text: '文本续写模式' });
 
     new Setting(containerEl)
-      .setName('流式输出行为')
+      .setName('上下文长度')
+      .setDesc('续写时考虑的上下文字符数量')
+      .addSlider(slider => slider
+        .setLimits(100, 2000, 100)
+        .setValue(this.settings.modes.continue.contextLength)
+        .setDynamicTooltip()
+        .onChange(async (value) => {
+          this.settings.modes.continue.contextLength = value;
+          await this.plugin.saveSettings();
+        }));
+
+    new Setting(containerEl)
+      .setName('输出模式')
       .setDesc('AI 响应的显示方式')
       .addDropdown(dropdown => dropdown
-        .addOption('typewriter', '打字机效果（逐字符）')
-        .addOption('chunk', '分段显示（逐词）')
-        .setValue(this.settings.behavior.streamingBehavior)
+        .addOption('stream', '流式输出')
+        .addOption('complete', '完整输出')
+        .setValue(this.settings.modes.continue.outputMode)
         .onChange(async (value) => {
-          this.settings.behavior.streamingBehavior = value as 'typewriter' | 'chunk';
+          this.settings.modes.continue.outputMode = value as 'stream' | 'complete';
           await this.plugin.saveSettings();
         }));
 
     new Setting(containerEl)
-      .setName('打字机速度')
-      .setDesc('字符之间的延迟时间（毫秒）')
-      .addSlider(slider => slider
-        .setLimits(10, 200, 10)
-        .setValue(this.settings.behavior.typewriterSpeed)
-        .setDynamicTooltip()
-        .onChange(async (value) => {
-          this.settings.behavior.typewriterSpeed = value;
-          await this.plugin.saveSettings();
-        }));
-
-    new Setting(containerEl)
-      .setName('上下文窗口')
-      .setDesc('作为上下文包含的字符数量')
-      .addSlider(slider => slider
-        .setLimits(100, 10000, 100)
-        .setValue(this.settings.behavior.contextWindow)
-        .setDynamicTooltip()
-        .onChange(async (value) => {
-          this.settings.behavior.contextWindow = value;
-          await this.plugin.saveSettings();
-        }));
-
-    new Setting(containerEl)
-      .setName('Auto-format Output')
-      .setDesc('Automatically format AI-generated text')
+      .setName('自动格式化')
+      .setDesc('自动格式化 AI 生成的文本')
       .addToggle(toggle => toggle
-        .setValue(this.settings.behavior.autoFormat)
+        .setValue(this.settings.modes.continue.autoFormat)
         .onChange(async (value) => {
-          this.settings.behavior.autoFormat = value;
+          this.settings.modes.continue.autoFormat = value;
+          await this.plugin.saveSettings();
+        }));
+
+    new Setting(containerEl)
+      .setName('完整段落续写')
+      .setDesc('自动完成当前段落的续写')
+      .addToggle(toggle => toggle
+        .setValue(this.settings.modes.continue.completeParagraph)
+        .onChange(async (value) => {
+          this.settings.modes.continue.completeParagraph = value;
+          await this.plugin.saveSettings();
+        }));
+
+    // Rewrite mode settings
+    containerEl.createEl('h4', { text: '文本改写模式' });
+
+    new Setting(containerEl)
+      .setName('最大输出长度')
+      .setDesc('改写文本的最大长度（字符）')
+      .addSlider(slider => slider
+        .setLimits(100, 2000, 100)
+        .setValue(this.settings.modes.rewrite.maxOutputLength)
+        .setDynamicTooltip()
+        .onChange(async (value) => {
+          this.settings.modes.rewrite.maxOutputLength = value;
+          await this.plugin.saveSettings();
+        }));
+
+    new Setting(containerEl)
+      .setName('删除原文')
+      .setDesc('改写时是否删除原文本')
+      .addToggle(toggle => toggle
+        .setValue(this.settings.modes.rewrite.strikethroughOriginal)
+        .onChange(async (value) => {
+          this.settings.modes.rewrite.strikethroughOriginal = value;
+          await this.plugin.saveSettings();
+        }));
+
+    // Image generation settings
+    containerEl.createEl('h4', { text: '图像生成模式' });
+
+    new Setting(containerEl)
+      .setName('默认图片数量')
+      .setDesc('每次生成的图片数量')
+      .addSlider(slider => slider
+        .setLimits(1, 4, 1)
+        .setValue(this.settings.modes.imageGen.defaultCount)
+        .setDynamicTooltip()
+        .onChange(async (value) => {
+          this.settings.modes.imageGen.defaultCount = value;
+          await this.plugin.saveSettings();
+        }));
+
+    new Setting(containerEl)
+      .setName('图片保存路径')
+      .setDesc('生成图片的保存位置')
+      .addText(text => text
+        .setPlaceholder('assets/flowai-images')
+        .setValue(this.settings.modes.imageGen.savePath)
+        .onChange(async (value) => {
+          this.settings.modes.imageGen.savePath = value;
+          await this.plugin.saveSettings();
+        }));
+
+    new Setting(containerEl)
+      .setName('添加图片说明')
+      .setDesc('是否在图片下方添加说明文字')
+      .addToggle(toggle => toggle
+        .setValue(this.settings.modes.imageGen.addCaption)
+        .onChange(async (value) => {
+          this.settings.modes.imageGen.addCaption = value;
+          await this.plugin.saveSettings();
+        }));
+
+    // Free chat settings
+    containerEl.createEl('h4', { text: '自由对话模式' });
+
+    new Setting(containerEl)
+      .setName('输出到编辑器')
+      .setDesc('是否将对话内容输出到编辑器')
+      .addToggle(toggle => toggle
+        .setValue(this.settings.modes.freeChat.outputToEditor)
+        .onChange(async (value) => {
+          this.settings.modes.freeChat.outputToEditor = value;
+          await this.plugin.saveSettings();
+        }));
+
+    new Setting(containerEl)
+      .setName('启用笔记上下文')
+      .setDesc('自由对话时是否包含笔记上下文')
+      .addToggle(toggle => toggle
+        .setValue(this.settings.modes.freeChat.enableNoteContext)
+        .onChange(async (value) => {
+          this.settings.modes.freeChat.enableNoteContext = value;
           await this.plugin.saveSettings();
         }));
   }
 
   private createUISettings(containerEl: HTMLElement): void {
-    containerEl.createEl('h3', { text: 'UI Settings' });
+    containerEl.createEl('h3', { text: '界面设置' });
 
     new Setting(containerEl)
-      .setName('Dialog Width')
-      .setDesc('Width of the FlowAI dialog in pixels')
+      .setName('对话框宽度')
+      .setDesc('FlowAI 对话框的宽度（像素）')
       .addSlider(slider => slider
         .setLimits(300, 800, 50)
         .setValue(this.settings.ui.dialogWidth)
@@ -322,75 +459,108 @@ export class SettingsTab extends PluginSettingTab {
         }));
 
     new Setting(containerEl)
-      .setName('Dialog Animation')
-      .setDesc('Animation style for the dialog')
-      .addDropdown(dropdown => dropdown
-        .addOption('fade', 'Fade')
-        .addOption('slide', 'Slide')
-        .addOption('none', 'None')
-        .setValue(this.settings.ui.animation)
+      .setName('对话框最大高度')
+      .setDesc('FlowAI 对话框的最大高度（像素）')
+      .addSlider(slider => slider
+        .setLimits(200, 600, 50)
+        .setValue(this.settings.ui.dialogMaxHeight)
+        .setDynamicTooltip()
         .onChange(async (value) => {
-          this.settings.ui.animation = value as 'fade' | 'slide' | 'none';
+          this.settings.ui.dialogMaxHeight = value;
           await this.plugin.saveSettings();
         }));
 
     new Setting(containerEl)
-      .setName('Show Preview')
-      .setDesc('Show preview of AI responses')
-      .addToggle(toggle => toggle
-        .setValue(this.settings.ui.showPreview)
+      .setName('对话框位置')
+      .setDesc('对话框出现的位置')
+      .addDropdown(dropdown => dropdown
+        .addOption('cursor', '光标位置')
+        .addOption('center', '屏幕中央')
+        .setValue(this.settings.ui.dialogPosition)
         .onChange(async (value) => {
-          this.settings.ui.showPreview = value;
+          this.settings.ui.dialogPosition = value as 'cursor' | 'center';
+          await this.plugin.saveSettings();
+        }));
+
+    new Setting(containerEl)
+      .setName('显示模式图标')
+      .setDesc('在对话框中显示模式图标')
+      .addToggle(toggle => toggle
+        .setValue(this.settings.ui.showModeIcons)
+        .onChange(async (value) => {
+          this.settings.ui.showModeIcons = value;
           await this.plugin.saveSettings();
         }));
   }
 
   private createAdvancedSettings(containerEl: HTMLElement): void {
-    containerEl.createEl('h3', { text: 'Advanced Settings' });
+    containerEl.createEl('h3', { text: '高级设置' });
+
+    // Context settings
+    containerEl.createEl('h4', { text: '上下文设置' });
 
     new Setting(containerEl)
-      .setName('Enable Logging')
-      .setDesc('Enable debug logging (requires restart)')
+      .setName('笔记选择器')
+      .setDesc('配置笔记选择器的行为')
       .addToggle(toggle => toggle
-        .setValue(this.settings.behavior.enableLogging)
+        .setValue(this.settings.context.notePicker.showPreview)
+        .setTooltip('显示笔记预览')
         .onChange(async (value) => {
-          this.settings.behavior.enableLogging = value;
+          this.settings.context.notePicker.showPreview = value;
+          await this.plugin.saveSettings();
+        }));
+
+    new Setting(containerEl)
+      .setName('模糊搜索')
+      .setDesc('在笔记选择器中启用模糊搜索')
+      .addToggle(toggle => toggle
+        .setValue(this.settings.context.notePicker.fuzzySearch)
+        .onChange(async (value) => {
+          this.settings.context.notePicker.fuzzySearch = value;
+          await this.plugin.saveSettings();
+        }));
+
+    new Setting(containerEl)
+      .setName('文件夹选择器')
+      .setDesc('配置文件夹知识库的行为')
+      .addToggle(toggle => toggle
+        .setValue(this.settings.context.folderPicker.enabled)
+        .setTooltip('启用文件夹知识库')
+        .onChange(async (value) => {
+          this.settings.context.folderPicker.enabled = value;
+          await this.plugin.saveSettings();
+        }));
+
+    new Setting(containerEl)
+      .setName('最大深度')
+      .setDesc('文件夹知识库的最大扫描深度')
+      .addSlider(slider => slider
+        .setLimits(1, 10, 1)
+        .setValue(this.settings.context.folderPicker.maxDepth)
+        .setDynamicTooltip()
+        .onChange(async (value) => {
+          this.settings.context.folderPicker.maxDepth = value;
           await this.plugin.saveSettings();
         }));
 
     // Export settings button
     new Setting(containerEl)
-      .setName('Export Settings')
-      .setDesc('Export settings to a file')
+      .setName('导出设置')
+      .setDesc('将设置导出到文件')
       .addButton(button => button
-        .setButtonText('Export')
+        .setButtonText('导出')
         .onClick(() => {
           this.exportSettings();
         }));
 
     // Import settings button
     new Setting(containerEl)
-      .setName('Import Settings')
-      .setDesc('Import settings from a file')
+      .setName('导入设置')
+      .setDesc('从文件导入设置')
       .addButton(button => button
-        .setButtonText('Import')
+        .setButtonText('导入')
         .onClick(() => {
           this.importSettings();
-        }));
-
-    // Reset to defaults button
-    new Setting(containerEl)
-      .setName('Reset to Defaults')
-      .setDesc('Reset all settings to default values')
-      .addButton(button => button
-        .setButtonText('Reset')
-        .setWarning()
-        .onClick(async () => {
-          if (confirm('Are you sure you want to reset all settings to defaults?')) {
-            await this.plugin.getConfigurationManager().resetToDefaults();
-            new Notice('Settings reset to defaults', 2000);
-            this.display(); // Refresh the settings display
-          }
         }));
   }
 
@@ -433,11 +603,11 @@ export class SettingsTab extends PluginSettingTab {
       try {
         const text = await file.text();
         const settings = JSON.parse(text);
-        await this.plugin.getConfigurationManager().updateSettings(settings);
-        new Notice('Settings imported successfully', 2000);
+        await this.plugin.updateSettings(settings);
+        new Notice('设置导入成功', 2000);
         this.display(); // Refresh the settings display
       } catch (error) {
-        new Notice(`Error importing settings: ${error.message}`, 5000);
+        new Notice(`导入设置错误: ${(error as Error).message}`, 5000);
       }
     };
     input.click();

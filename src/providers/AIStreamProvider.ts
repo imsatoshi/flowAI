@@ -1,4 +1,4 @@
-import type { AIRequest, ModelInfo, ProviderConfig } from '@/types';
+import type { AIRequest, ModelInfo, ProviderConfig, TextGenRequest, ImageGenRequest } from '@/types';
 
 export abstract class BaseAIProvider {
   protected config: ProviderConfig;
@@ -11,6 +11,23 @@ export abstract class BaseAIProvider {
   abstract cancelStream(streamId: string): Promise<void>;
   abstract getModels(): Promise<ModelInfo[]>;
   abstract testConnection(): Promise<boolean>;
+
+  // Default implementations for text and image generation
+  async generateText(_request: TextGenRequest): Promise<string> {
+    throw new Error('generateText not implemented for this provider');
+  }
+
+  async streamText(_request: TextGenRequest): Promise<ReadableStream<string>> {
+    throw new Error('streamText not implemented for this provider');
+  }
+
+  async generateImages(_request: ImageGenRequest): Promise<Blob[]> {
+    throw new Error('generateImages not implemented for this provider');
+  }
+
+  async analyzeImage(_image: File, _prompt?: string, _modelId?: string): Promise<string> {
+    throw new Error('analyzeImage not implemented for this provider');
+  }
 
   protected buildHeaders(): Record<string, string> {
     return {

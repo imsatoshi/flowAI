@@ -1,6 +1,7 @@
 import { ProviderManager } from '@/services/ProviderManager';
 import { ProviderFactory } from '@/providers';
-import type { ProviderConfig, FlowAIPluginSettings } from '@/types';
+import type { FlowAIPluginSettings } from '@/types';
+import { DEFAULT_SETTINGS } from '@/types';
 import { eventBus } from '@/core/EventBus';
 
 // Mock the ProviderFactory
@@ -33,7 +34,7 @@ describe('ProviderManager', () => {
   beforeEach(() => {
     providerManager = new ProviderManager();
     mockSettings = {
-      version: '1.0.0',
+      ...DEFAULT_SETTINGS,
       providers: [
         {
           id: 'openai',
@@ -60,16 +61,16 @@ describe('ProviderManager', () => {
           name: 'Doubao',
           type: 'doubao',
           apiKey: 'test-key',
-          baseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
+          baseUrl: 'https://ark.cn-beijing.volces.com/api/v4',
           models: [
             {
-              id: 'doubao-pro-32k',
-              name: 'Doubao Pro 32K',
+              id: 'doubao-seed-1-6-lite-251015',
+              name: 'Doubao Seed 1.6 Lite (251015)',
               type: 'text',
-              contextLength: 32000,
-              supportsImages: false,
+              contextLength: 256000,
+              supportsImages: true,
               supportsStreaming: true,
-              maxTokens: 4000,
+              maxTokens: 32000,
             },
           ],
           enabled: true,
@@ -81,26 +82,7 @@ describe('ProviderManager', () => {
         image: { providerId: '', modelId: '' },
         vision: { providerId: '', modelId: '' },
       },
-      prompts: { items: [], customPrompts: [] },
-      shortcuts: { continueText: '', rewriteText: '', generateImage: '', recognizeImage: '' },
-      behavior: {
-        autoSave: true,
-        streamingBehavior: 'typewriter',
-        typewriterSpeed: 50,
-        contextWindow: 2000,
-        autoFormat: true,
-        enableLogging: false,
-        enableSymbolDetection: true,
-        symbolDetectionDelay: 300,
-      },
-      ui: {
-        dialogWidth: 450,
-        dialogMaxHeight: 300,
-        animation: 'fade',
-        theme: 'auto',
-        showPreview: true,
-      },
-    };
+    } as FlowAIPluginSettings;
   });
 
   afterEach(() => {
@@ -154,7 +136,7 @@ describe('ProviderManager', () => {
 
       const provider = providerManager.getProvider('openai');
       expect(provider).toBeDefined();
-      expect(provider?.config.id).toBe('openai');
+      expect(providerManager.getProviderConfig('openai')?.id).toBe('openai');
     });
 
     it('should return undefined for non-existent provider', () => {
@@ -195,7 +177,7 @@ describe('ProviderManager', () => {
 
       const models = await providerManager.getProviderModels('openai');
       expect(models).toHaveLength(1);
-      expect(models[0].id).toBe('test-model');
+      expect(models[0]!.id).toBe('test-model');
     });
 
     it('should throw error for non-existent provider', async () => {
@@ -258,18 +240,13 @@ describe('ProviderManager', () => {
   });
 
   describe('settings change handling', () => {
-    it('should update providers when settings change', (done) => {
-      const mockCallback = jest.fn();
-      eventBus.on('settings-changed', mockCallback);
+    it('should update providers when settings change events fire', async () => {
+      eventBus.emit('settings-changed', { settings: mockSettings });
 
-      providerManager.updateProviders(mockSettings.providers).then(() => {
-        expect(mockCallback).toHaveBeenCalledWith({
-          settings: expect.objectContaining({
-            providers: mockSettings.providers,
-          }),
-        });
-        done();
-      });
+      await new Promise(resolve => setTimeout(resolve, 0));
+
+      expect(providerManager.hasProvider('openai')).toBe(true);
+      expect(providerManager.hasProvider('doubao')).toBe(true);
     });
   });
 });

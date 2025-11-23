@@ -2,12 +2,16 @@ export * from './AIStreamProvider';
 export * from './OpenAIProvider';
 export * from './DoubaoProvider';
 export * from './KimiProvider';
+export * from './GeminiProvider';
+export * from './QwenProvider';
 export * from './CustomProvider';
 
 import type { ProviderConfig } from '@/types';
 import { OpenAIProvider } from './OpenAIProvider';
 import { DoubaoProvider } from './DoubaoProvider';
 import { KimiProvider } from './KimiProvider';
+import { GeminiProvider } from './GeminiProvider';
+import { QwenProvider } from './QwenProvider';
 import { CustomProvider } from './CustomProvider';
 import type { BaseAIProvider } from './AIStreamProvider';
 
@@ -21,8 +25,9 @@ export class ProviderFactory {
       case 'kimi':
         return new KimiProvider(config);
       case 'gemini':
-        // TODO: Implement Gemini provider
-        throw new Error('Gemini provider not implemented yet');
+        return new GeminiProvider(config);
+      case 'qwen':
+        return new QwenProvider(config);
       case 'custom':
         return new CustomProvider(config);
       default:
@@ -31,6 +36,6 @@ export class ProviderFactory {
   }
 
   static getAvailableProviderTypes(): string[] {
-    return ['openai', 'doubao', 'kimi', 'gemini', 'custom'];
+    return ['openai', 'doubao', 'kimi', 'gemini', 'qwen', 'custom'];
   }
 }

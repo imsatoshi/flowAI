@@ -1,156 +1,278 @@
-import type { App, Editor, MarkdownView } from 'obsidian';
+import type { App, Editor, EditorPosition } from 'obsidian';
 import type { FlowAIPluginSettings } from '@/types';
-import { eventBus } from './EventBus';
 import { logger } from '@/utils/Logger';
-import debounce from 'debounce';
+
+export type TriggerSymbol = '@' | '#';
+
+interface SymbolDetectorConfig {
+  triggerSymbols: TriggerSymbol[];
+  debounceTime: number;
+  enableDetection: boolean;
+}
+
+interface SymbolDetectionResult {
+  symbol: TriggerSymbol;
+  position: { line: number; ch: number };
+  context: string;
+  isValid: boolean;
+}
 
 export class SymbolDetector {
-  private app: App;
-  private settings: FlowAIPluginSettings;
-  private lastPosition: { line: number; ch: number } | null = null;
-  private debouncedCheck: ReturnType<typeof debounce>;
+  private config: SymbolDetectorConfig;
+  private debounceTimer: number | null = null;
+  private lastDetection: SymbolDetectionResult | null = null;
+  private pendingSymbol: TriggerSymbol | null = null;
+  private triggerCallback: (symbol: TriggerSymbol, editor: Editor, position: EditorPosition) => void;
 
-  constructor(app: App, settings: FlowAIPluginSettings) {
-    this.app = app;
-    this.settings = settings;
-    this.debouncedCheck = debounce(this.checkForSymbol.bind(this), 300);
+  constructor(
+    _app: App,
+    settings: FlowAIPluginSettings,
+    triggerCallback: (symbol: TriggerSymbol, editor: Editor, position: EditorPosition) => void
+  ) {
+    this.config = {
+      triggerSymbols: this.buildTriggerList(settings.trigger.defaultSymbol as TriggerSymbol),
+      debounceTime: settings.trigger.debounceTime,
+      enableDetection: true
+    };
+    this.triggerCallback = triggerCallback;
   }
 
-  handleEditorChange(editor: Editor, view: MarkdownView): void {
-    logger.debug('Editor change detected', { isEnabled: this.isEnabled() });
-    if (!this.isEnabled()) return;
-    
-    // This is called on every editor change, but we debounce the actual processing
-    this.debouncedCheck(editor);
+  updateSettings(settings: FlowAIPluginSettings): void {
+    this.config = {
+      triggerSymbols: this.buildTriggerList(settings.trigger.defaultSymbol as TriggerSymbol),
+      debounceTime: settings.trigger.debounceTime,
+      enableDetection: true
+    };
+  }
+
+  handleEditorChange(_editor: Editor): void {
+    if (!this.config.enableDetection) return;
+    this.resetDetection();
   }
 
   handleKeyup(event: KeyboardEvent, editor: Editor): void {
-    logger.debug('Keyup event', { key: event.key, isEnabled: this.isEnabled() });
-    
-    if (!this.isEnabled()) return;
-    
-    // Handle specific key events for more responsive detection
-    if (event.key === '@' || event.key === '#') {
-      logger.debug('Trigger key detected', event.key);
-      this.checkForSymbol(editor);
+    if (!this.config.enableDetection) {
+      return;
     }
+
+    const symbol = this.mapEventToSymbol(event);
+    if (!symbol) {
+      return;
+    }
+
+    if (this.isInSpecialContext(editor)) {
+      return;
+    }
+
+    this.pendingSymbol = symbol;
+    if (this.debounceTimer) {
+      window.clearTimeout(this.debounceTimer);
+    }
+
+    this.debounceTimer = window.setTimeout(() => {
+      const pending = this.pendingSymbol;
+      this.pendingSymbol = null;
+      if (pending) {
+        this.performDetection(pending, editor);
+      }
+    }, this.config.debounceTime);
   }
 
-  private checkForSymbol(editor: Editor): void {
+  private buildTriggerList(defaultSymbol: TriggerSymbol): TriggerSymbol[] {
+    const base: TriggerSymbol[] = ['@', '#'];
+    if (!base.includes(defaultSymbol)) {
+      base.push(defaultSymbol);
+    }
+    return Array.from(new Set(base));
+  }
+
+  private performDetection(symbol: TriggerSymbol, editor: Editor): void {
     try {
-      logger.debug('Checking for symbol', { isEnabled: this.isEnabled() });
-      
-      if (!this.isEnabled()) {
-        logger.debug('Symbol detection disabled');
-        return;
-      }
-
       const cursor = editor.getCursor();
-      logger.debug('Current cursor position', cursor);
-      
-      const line = editor.getLine(cursor.line);
-      logger.debug('Current line text', { line, cursor });
-
-      // Check if we're at the beginning of the line or after whitespace
-      const beforeCursor = line.substring(0, cursor.ch);
-      const afterCursor = line.substring(cursor.ch);
-
-      logger.debug('Text analysis', { beforeCursor, afterCursor });
-
-      // Look for @ or # symbols
-      const symbolMatch = beforeCursor.match(/[@#]$/);
-      logger.debug('Symbol match check', { symbolMatch, beforeCursor });
-      
-      if (!symbolMatch) return;
-
-      const symbol = symbolMatch[0] as '@' | '#';
-      logger.debug('Symbol found', symbol);
-
-      // Check if this is a new symbol (not part of an existing word)
-      if (this.isPartOfWord(beforeCursor, symbol)) {
-        logger.debug('Symbol is part of word, ignoring');
-        return;
+      const result = this.detectSymbolAtCursor(symbol, editor, cursor);
+      if (result.isValid && this.isNewDetection(result)) {
+        this.lastDetection = result;
+        this.triggerCallback(result.symbol, editor, result.position);
       }
-
-      // Check if we already processed this position
-      if (this.lastPosition &&
-          this.lastPosition.line === cursor.line &&
-          this.lastPosition.ch === cursor.ch) {
-        logger.debug('Same position as last detection, ignoring');
-        return;
-      }
-
-      this.lastPosition = { ...cursor };
-
-      logger.info('Symbol detected - emitting event', { symbol, position: cursor });
-      eventBus.emit('symbol-detected', { symbol, position: cursor });
-
     } catch (error) {
-      logger.error('Error in symbol detection', error);
+      logger.error('Symbol detection error', error);
     }
   }
 
-  private isPartOfWord(beforeCursor: string, symbol: string): boolean {
-    // Check if the symbol is part of an existing word (e.g., email address, hashtag)
-    const remainingText = beforeCursor.slice(0, -1);
+  private detectSymbolAtCursor(symbol: TriggerSymbol, editor: Editor, cursor: EditorPosition): SymbolDetectionResult {
+    const line = editor.getLine(cursor.line) || '';
+    const charBeforeCursor = cursor.ch > 0 ? line[cursor.ch - 1] : '';
+    const charAtCursor = cursor.ch < line.length ? line[cursor.ch] : '';
 
-    // If there's text immediately before the symbol, it might be part of a word
-    if (remainingText.length > 0) {
-      const lastChar = remainingText.slice(-1);
-      // Check if the character before is alphanumeric or underscore
-      if (/[a-zA-Z0-9_]/.test(lastChar)) {
-        return true;
-      }
+    const hasSymbol = charBeforeCursor === symbol || charAtCursor === symbol;
+    const symbolPosition = charBeforeCursor === symbol
+      ? { line: cursor.line, ch: cursor.ch - 1 }
+      : { line: cursor.line, ch: cursor.ch };
+
+    if (!hasSymbol) {
+      return {
+        symbol,
+        position: cursor,
+        context: '',
+        isValid: false
+      };
     }
 
-    // Check for specific patterns
+    const context = this.extractContextAroundCursor(editor, cursor);
+    const isValid = this.isValidContext(symbol, context, line, symbolPosition.ch);
+
+    return {
+      symbol,
+      position: symbolPosition,
+      context,
+      isValid
+    };
+  }
+
+  private extractContextAroundCursor(editor: Editor, cursor: EditorPosition): string {
+    const line = editor.getLine(cursor.line) || '';
+    const start = Math.max(0, cursor.ch - 30);
+    const end = Math.min(line.length, cursor.ch + 30);
+    return line.substring(start, end);
+  }
+
+  private isValidContext(symbol: TriggerSymbol, context: string, line: string, symbolIndex: number): boolean {
+    if (!context.trim()) {
+      return false;
+    }
+
+    const charBefore = symbolIndex > 0 ? line.charAt(symbolIndex - 1) : '';
+    const charAfter = symbolIndex + 1 < line.length ? line.charAt(symbolIndex + 1) : '';
+
+    const isWordBefore = this.isWordChar(charBefore);
+    const isWordAfter = this.isWordChar(charAfter);
+
     if (symbol === '@') {
-      // Check if this looks like an email address
-      const emailPattern = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]*$/;
-      if (emailPattern.test(beforeCursor)) {
-        return true;
+      if (isWordBefore && isWordAfter) {
+        return false;
+      }
+      const word = this.extractWord(line, symbolIndex);
+      if (/^[\w.+-]+@[\w.-]+$/.test(word)) {
+        return false;
       }
     }
 
     if (symbol === '#') {
-      // Check if this looks like a hashtag
-      const hashtagPattern = /#[a-zA-Z0-9_]*$/;
-      if (hashtagPattern.test(beforeCursor)) {
-        return true;
+      if (isWordBefore) {
+        return false;
       }
     }
 
+    if (context.includes('```') || context.includes('http')) {
+      return false;
+    }
+
+    return true;
+  }
+
+  private extractWord(line: string, symbolIndex: number): string {
+    let start = symbolIndex;
+    while (start > 0 && !/\s/.test(line.charAt(start - 1))) {
+      start--;
+    }
+    let end = symbolIndex + 1;
+    while (end < line.length && !/\s/.test(line.charAt(end))) {
+      end++;
+    }
+    return line.substring(start, end);
+  }
+
+  private isWordChar(char: string): boolean {
+    return !!char && /[\p{L}\p{N}_]/u.test(char);
+  }
+
+  private isNewDetection(result: SymbolDetectionResult): boolean {
+    if (!this.lastDetection) return true;
+    return (
+      result.symbol !== this.lastDetection.symbol ||
+      result.position.line !== this.lastDetection.position.line ||
+      result.position.ch !== this.lastDetection.position.ch
+    );
+  }
+
+  private mapEventToSymbol(event: KeyboardEvent): TriggerSymbol | null {
+    if (event.key === '@' || (event.key === '2' && event.shiftKey)) {
+      return this.config.triggerSymbols.includes('@') ? '@' : null;
+    }
+    if (event.key === '#' || (event.key === '3' && event.shiftKey)) {
+      return this.config.triggerSymbols.includes('#') ? '#': null;
+    }
+    return null;
+  }
+
+  private isInSpecialContext(editor: Editor): boolean {
+    const cursor = editor.getCursor();
+    const line = editor.getLine(cursor.line) || '';
+
+    if (this.isInCodeBlock(editor, cursor.line)) return true;
+    if (this.isInLink(line, cursor.ch)) return true;
+    if (this.isInInlineCode(line, cursor.ch)) return true;
     return false;
   }
 
-  updateSettings(settings: FlowAIPluginSettings): void {
-    this.settings = settings;
+  private isInCodeBlock(editor: Editor, lineNumber: number): boolean {
+    let codeBlockCount = 0;
+    for (let i = 0; i <= lineNumber; i++) {
+      const line = editor.getLine(i) || '';
+      if (line.trim().startsWith('```')) {
+        codeBlockCount++;
+      }
+    }
+    return codeBlockCount % 2 === 1;
   }
 
-  resetPosition(): void {
-    this.lastPosition = null;
+  private isInLink(line: string, charIndex: number): boolean {
+    const before = line.substring(0, charIndex);
+    const after = line.substring(charIndex);
+    const hasOpeningBracket = before.includes('[') && !before.includes(']');
+    const hasClosingBracket = after.includes(']') && !after.includes('[');
+    const hasOpeningParen = before.includes('(') && !before.includes(')');
+    const hasClosingParen = after.includes(')') && !after.includes('(');
+    return (hasOpeningBracket && hasClosingBracket) || (hasOpeningParen && hasClosingParen);
   }
 
-  isEnabled(): boolean {
-    return this.settings.behavior.enableSymbolDetection ?? true;
+  private isInInlineCode(line: string, charIndex: number): boolean {
+    const before = line.substring(0, charIndex);
+    const after = line.substring(charIndex);
+    const backtickCount = (before.match(/`/g) || []).length;
+    const hasOpeningBacktick = backtickCount % 2 === 1;
+    const hasClosingBacktick = after.includes('`');
+    return hasOpeningBacktick && hasClosingBacktick;
   }
 
-  getDebounceDelay(): number {
-    return this.settings.behavior.symbolDetectionDelay ?? 300;
+  private resetDetection(): void {
+    if (this.debounceTimer) {
+      window.clearTimeout(this.debounceTimer);
+      this.debounceTimer = null;
+    }
+    this.lastDetection = null;
+    this.pendingSymbol = null;
   }
 
-  // Utility methods for testing
-  testSymbolDetection(text: string, position: number): boolean {
-    const beforeCursor = text.substring(0, position);
-    const symbolMatch = beforeCursor.match(/[@#]$/);
-
-    if (!symbolMatch) return false;
-
-    const symbol = symbolMatch[0] as '@' | '#';
-    return !this.isPartOfWord(beforeCursor, symbol);
+  destroy(): void {
+    this.resetDetection();
   }
 
-  getLastPosition(): { line: number; ch: number } | null {
-    return this.lastPosition;
+  getConfig(): SymbolDetectorConfig {
+    return { ...this.config };
+  }
+
+  setTriggerCallback(callback: (symbol: TriggerSymbol, editor: Editor, position: EditorPosition) => void): void {
+    this.triggerCallback = callback;
   }
 }
+
+export function createSymbolDetector(
+  app: App,
+  settings: FlowAIPluginSettings,
+  triggerCallback: (symbol: TriggerSymbol, editor: Editor, position: EditorPosition) => void
+): SymbolDetector {
+  return new SymbolDetector(app, settings, triggerCallback);
+}
+
+export type { SymbolDetectorConfig, SymbolDetectionResult };

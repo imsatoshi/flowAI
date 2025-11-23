@@ -1,17 +1,15 @@
 import { App, Modal, Setting, Notice } from 'obsidian';
 import type { ProviderConfig, ModelConfig } from '@/types';
 import { ProviderFactory } from '@/providers';
-import { createSecureStorage } from '@/utils/SecureStorage';
 import type FlowAIPlugin from '@/main';
 
 export class AddProviderModal extends Modal {
   private plugin: FlowAIPlugin;
   private providerName: string = '';
-  private providerType: 'openai' | 'gemini' | 'doubao' | 'kimi' | 'custom' = 'custom';
+  private providerType: 'openai' | 'gemini' | 'doubao' | 'kimi' | 'qwen' | 'custom' = 'custom';
   private baseUrl: string = '';
   private apiKey: string = '';
   private enabled: boolean = true;
-  private secureStorage = createSecureStorage();
 
   constructor(app: App, plugin: FlowAIPlugin) {
     super(app);
@@ -45,6 +43,7 @@ export class AddProviderModal extends Modal {
         .addOption('gemini', 'Google Gemini')
         .addOption('doubao', '豆包 (Doubao)')
         .addOption('kimi', 'Kimi (Moonshot)')
+        .addOption('qwen', '通义千问 (Qwen)')
         .addOption('custom', '自定义 API')
         .setValue(this.providerType)
         .onChange(async value => {
@@ -120,8 +119,10 @@ export class AddProviderModal extends Modal {
         return 'https://api.openai.com/v1';
       case 'gemini':
         return 'https://generativelanguage.googleapis.com/v1';
+      case 'qwen':
+        return 'https://dashscope.aliyuncs.com/api/v1';
       case 'doubao':
-        return 'https://ark.cn-beijing.volces.com/api/v3';
+        return 'https://ark.cn-beijing.volces.com/api/v4';
       case 'kimi':
         return 'https://api.moonshot.cn/v1';
       case 'custom':
@@ -231,24 +232,14 @@ export class AddProviderModal extends Modal {
         models: this.getDefaultModels(),
         enabled: this.enabled,
         isCustom: this.providerType === 'custom',
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
       };
 
-      // 添加到配置中
       await this.plugin.getConfigurationManager().addProvider(newProvider);
-
-      // 安全存储API密钥
-      await this.secureStorage.store(`provider_${newProvider.id}_api_key`, this.apiKey);
 
       new Notice('服务商添加成功！', 2000);
       this.close();
 
-      // 刷新设置界面
-      const settingsTab = this.plugin.getSettingsTab();
-      if (settingsTab) {
-        settingsTab.refresh();
-      }
+      this.plugin.getSettingsTab()?.refresh();
     } catch (error) {
       console.error('保存服务商失败:', error);
       new Notice(`保存失败: ${error instanceof Error ? error.message : '未知错误'}`, 5000);
@@ -268,7 +259,6 @@ export class AddProviderModal extends Modal {
             supportsImages: false,
             supportsStreaming: true,
             maxTokens: 4096,
-            description: 'OpenAI GPT-3.5 Turbo 模型'
           },
           {
             id: 'gpt-4-turbo',
@@ -278,30 +268,27 @@ export class AddProviderModal extends Modal {
             supportsImages: false,
             supportsStreaming: true,
             maxTokens: 4096,
-            description: 'OpenAI GPT-4 Turbo 模型'
           }
         ];
       case 'doubao':
         return [
           {
-            id: 'doubao-pro-32k',
-            name: 'Doubao Pro 32K',
+            id: 'doubao-seed-1-6-lite-251015',
+            name: 'Doubao Seed 1.6 Lite (251015)',
             type: 'text',
-            contextLength: 32000,
-            supportsImages: false,
-            supportsStreaming: true,
-            maxTokens: 4000,
-            description: '豆包专业版，支持32K上下文'
-          },
-          {
-            id: 'doubao-vision',
-            name: 'Doubao Vision',
-            type: 'vision',
-            contextLength: 8000,
+            contextLength: 256000,
             supportsImages: true,
             supportsStreaming: true,
-            maxTokens: 2000,
-            description: '豆包视觉模型，支持图片识别'
+            maxTokens: 32000,
+          },
+          {
+            id: 'doubao-seed-1-6-vision-250815',
+            name: 'Doubao Seed 1.6 Vision (250815)',
+            type: 'vision',
+            contextLength: 256000,
+            supportsImages: true,
+            supportsStreaming: true,
+            maxTokens: 32000,
           }
         ];
       case 'kimi':
@@ -315,7 +302,6 @@ export class AddProviderModal extends Modal {
             supportsImages: false,
             supportsStreaming: true,
             maxTokens: 4000,
-            description: 'Kimi 最新 Turbo 模型，128K上下文，性能优异'
           },
           {
             id: 'kimi-latest',
@@ -325,7 +311,6 @@ export class AddProviderModal extends Modal {
             supportsImages: false,
             supportsStreaming: true,
             maxTokens: 4000,
-            description: 'Kimi 最新版本，自动指向最新模型'
           },
           // 原有的 Moonshot 模型（向后兼容）
           {
@@ -336,7 +321,6 @@ export class AddProviderModal extends Modal {
             supportsImages: false,
             supportsStreaming: true,
             maxTokens: 2000,
-            description: 'Kimi Moonshot V1 8K 模型'
           },
           {
             id: 'moonshot-v1-32k',
@@ -346,7 +330,6 @@ export class AddProviderModal extends Modal {
             supportsImages: false,
             supportsStreaming: true,
             maxTokens: 4000,
-            description: 'Kimi Moonshot V1 32K 模型'
           },
           {
             id: 'moonshot-v1-128k',
@@ -356,7 +339,6 @@ export class AddProviderModal extends Modal {
             supportsImages: false,
             supportsStreaming: true,
             maxTokens: 4000,
-            description: 'Kimi Moonshot V1 128K 模型'
           }
         ];
       case 'gemini':
@@ -369,7 +351,27 @@ export class AddProviderModal extends Modal {
             supportsImages: false,
             supportsStreaming: true,
             maxTokens: 8192,
-            description: 'Google Gemini Pro 模型'
+          }
+        ];
+      case 'qwen':
+        return [
+          {
+            id: 'qwen-plus',
+            name: 'Qwen Plus',
+            type: 'text',
+            contextLength: 32768,
+            supportsImages: false,
+            supportsStreaming: true,
+            maxTokens: 8192,
+          },
+          {
+            id: 'qwen-max',
+            name: 'Qwen Max',
+            type: 'text',
+            contextLength: 65536,
+            supportsImages: false,
+            supportsStreaming: true,
+            maxTokens: 8192,
           }
         ];
       case 'custom':
@@ -383,7 +385,6 @@ export class AddProviderModal extends Modal {
             supportsImages: false,
             supportsStreaming: true,
             maxTokens: 2000,
-            description: '自定义API模型'
           }
         ];
     }
